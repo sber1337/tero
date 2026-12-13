@@ -1,0 +1,175 @@
+import {Btn,Pic,Label,Bus,Theme,Item,Studio,StatusIcon} from "../foundations/base.slint";
+import {LuaUi} from "../dialogs/lua.slint";
+import {Draft} from "../screens/preferences.slint";
+import {Drag} from "chrome.slint";
+
+component Tab inherits Rectangle {
+    in property<string> name;
+    in property<Item> host;
+    in property<bool> tool;
+    in property<color> tone:Theme.hint;
+    in property<bool> selected;
+    in property<bool> paired;
+    in property<bool> dirty;
+    in property<int> state;
+    callback activate();
+    callback close-tab();
+    callback reorder(int);
+    callback preview(int);
+    private property<int> distance:round((over.mouse-x - over.pressed-x)/(self.width + 4px));
+    height:34px;border-radius:Theme.tab-radius;clip:true;
+    background:selected?Theme.tab-active:over.has-hover||close.has-hover?Theme.hover:transparent;
+    border-width:1px;border-color:selected?Theme.tab-active.brighter(30%):transparent;
+    animate background,border-color{duration:Theme.feedback;}
+    if root.paired:Rectangle{x:9px;y:parent.height - 2px;width:parent.width - 18px;height:2px;background:Studio.focus-color;}
+    accessible-role:button;accessible-label:name;accessible-action-default=>{activate();}
+    if root.tool:Pic{x:root.width<64px?7px:11px;width:16px;height:16px;source:root.host.pic;tint:root.tone;}
+    if root.host.id=="sftp":Pic{x:root.width<64px?7px:11px;width:16px;height:16px;tint:Theme.folder;source:@image-url("../../assets/icons/folder.svg");}
+    if !root.tool&&root.host.id!="sftp":Image{x:root.width<64px?7px:11px;width:16px;height:16px;source:root.host.pic;image-fit:contain;}
+    if root.host.id!=""&&root.state!=0:Rectangle{
+        x:root.width<64px?16px:20px;y:17px;width:13px;height:13px;border-radius:7px;background:root.selected?#171717:#080808;
+        StatusIcon{phase:root.state;width:12px;height:12px;}
+    }
+    if root.width>80px:Label{x:root.width<135px?31px:34px;height:24px;width:parent.width - self.x - 31px;text:root.name;color:root.selected?Theme.ink:Theme.hint;font-size:13px;font-weight:root.selected?600:500;}
+    over:=TouchArea{
+        changed has-hover=>{
+            if !root.tool{
+             if self.has-hover{
+              Studio.peek=root.host;Studio.peek-x=self.absolute-position.x + self.width/2;Theme.tooltip=root.host.id;
+             }else if Studio.peek.id==root.host.id{Theme.tooltip="";Studio.peek.id="";}
+            }else if root.width<140px{
+                if self.has-hover{
+                    Studio.peek.id="";
+                    Theme.tip-x=self.absolute-position.x + self.width/2;
+                    Theme.tip-y=self.absolute-position.y;
+                    Theme.tooltip=root.name;
+                }else if Theme.tooltip==root.name{Theme.tooltip="";}
+            }
+        }
+        mouse-cursor:self.pressed&&root.distance!=0?grabbing:pointer;
+        scroll-event(e)=>{Bus.wheel((e.delta-x + e.delta-y)/1px);return accept;}
+        moved=>{
+            if self.pressed {
+                Theme.tooltip="";
+                Studio.peek.id="";
+                root.preview(root.distance);
+            }
+        }
+        changed pressed=>{if !self.pressed{root.preview(0);}}
+        clicked=>{if root.distance==0{root.activate();}}
+        pointer-event(e)=>{
+            if e.button==PointerEventButton.left&&e.kind==PointerEventKind.up&&root.distance!=0{
+                root.preview(0);
+                root.reorder(root.distance);
+            }
+            if e.button==PointerEventButton.middle&&e.kind==PointerEventKind.down{root.close-tab();}
+        }
+    }
+    Rectangle{
+        x:parent.width - (root.width<64px?25px:30px);width:root.width<64px?22px:26px;height:28px;
+        accessible-role:button;accessible-label:Theme.t("Закрыть ","Close ") + root.name;
+        accessible-action-default=>{root.close-tab();}
+        Rectangle{
+            width:21px;height:21px;border-radius:6px;
+            background:close.pressed?#484848:close.has-hover?#343434:transparent;
+            animate background{duration:Theme.feedback;}
+            if root.dirty&&!close.has-hover:Rectangle{width:7px;height:7px;border-radius:4px;background:Theme.amber;}
+            if !root.dirty||close.has-hover:Pic{
+                source:@image-url("../../assets/icons/close.svg");width:14px;height:14px;tint:close.has-hover?Theme.ink:#adadad;
+            }
+        }
+        close:=TouchArea{mouse-cursor:pointer;clicked=>{root.close-tab();}}
+    }
+}
+export component WorkspaceTabs inherits Rectangle {
+    in property<[Item]> tabs;
+    in property<string> active;
+    in property<string> paired;
+    private property<int> current:Bus.tab-index(tabs,active);
+    in property<bool> session;
+    in property<bool> browser;
+    in property<bool> inspect;
+    callback toggle-inspect();
+    in property<bool> prefs;
+    in property<bool> lua;
+    in property<bool> mcp;
+    in property<length> rail;
+    callback collapse();
+    private property<bool> catalog:!session&&!prefs&&!browser&&!lua&&!mcp;
+    background:Theme.tabs;
+    private property<bool> small:root.width<1000px;
+    private property<bool> compact:root.width<760px;
+    private property<length> brand:rail==0px?0px:compact?40px:small&&tabs.length>0?60px:rail;
+    private property<bool> squeezed:root.width<840px&&tabs.length>2;
+    private property<length> tools:session?(squeezed?112px:compact?178px:216px):catalog||browser?34px:0px;
+    private property<length> tools-x:root.width - tools - (compact?138px:146px);
+    private property<length> home-width:compact?34px:small&&tabs.length>0?40px:110px;
+    private property<length> start:brand + 10px + home-width;
+    private property<length> space:max(0px,tools-x - start - 40px);
+    private property<length> preferred-tab:112px;
+    private property<bool> overflow:tabs.length>1&&tabs.length * preferred-tab>space;
+    private property<length> strip:max(0px,space - (overflow?36px:0px));
+    private property<int> slots:max(1,floor(strip / preferred-tab));
+    private property<int> first:clamp(current - floor(slots/2),0,max(0,tabs.length - slots));
+    private property<length> tab-width:min(Theme.tab-width,strip / max(1,min(slots,tabs.length)));
+    Drag{
+        scroll-event(e)=>{
+            Bus.wheel((e.delta-x + e.delta-y)/1px);
+            return accept;
+        }
+    }
+
+    if root.rail>0px:Rectangle{x:0px;width:root.brand;
+        if root.brand>100px:Image{x:17px;width:27px;height:27px;source:@image-url("../../assets/icons/tero.svg");}
+        if root.brand>100px:Label{x:52px;text:"Tero";font-size:19px;font-weight:630;}
+        Btn{
+            x:root.brand>100px?parent.width - 45px:(parent.width - self.width)/2;
+            width:34px;height:32px;size:18px;
+            icon:root.rail<100px?@image-url("../../assets/icons/sidebar-open.svg"):@image-url("../../assets/icons/sidebar-close.svg");
+            tip:(root.rail<100px?Theme.t("Развернуть боковую панель","Expand sidebar"):Theme.t("Свернуть боковую панель","Collapse sidebar"))+" · Ctrl+B";
+            clicked=>{root.collapse();}
+        }
+        Rectangle{x:parent.width - 1px;width:1px;height:24px;background:#282828;}
+    }
+    Btn{x:root.brand + 6px;width:root.home-width;height:34px;size:16px;text-size:13px;icon:@image-url("../../assets/icons/grid.svg");active:root.catalog;tip:Theme.t("Серверы","Servers");title:root.home-width>50px?self.tip:"";clicked=>{Bus.act("home","");}}
+    private property<int> insertion:-1;
+    for t[i] in root.tabs:Tab{
+        visible:i>=root.first&&i<root.first + root.slots;
+        x:root.start + (i - root.first)*root.tab-width;width:root.tab-width - 4px;
+        tool:t.id=="resume-prefs"||t.id=="lua"||t.id=="agents";
+        host:t;selected:t.id==root.active;state:t.state;name:t.title;
+        tone:t.id=="resume-prefs"?Theme.hint:Theme.lua;
+        dirty:t.id=="resume-prefs"?Draft.dirty:t.id=="lua"&&LuaUi.dirty;
+        paired:t.id==root.paired;
+        preview(offset)=>{
+            root.insertion=offset==0?-1:clamp(i + offset + (offset>0?1:0),root.first,min(root.tabs.length,root.first + root.slots));
+        }
+        reorder(offset)=>{Bus.reorder(t.id,offset);}
+        activate=>{if self.tool{Bus.act(t.id,"");}else{Bus.act("tab",t.id);}}
+        close-tab=>{
+            if self.tool{Bus.act(t.id=="lua"?"lua-close":t.id=="agents"?"agent-close":"close-prefs","");}
+            else{Bus.act("close",t.id);}
+        }
+    }
+    if root.insertion>=0:Rectangle{
+        x:root.start + (root.insertion - root.first)*root.tab-width - 3px;
+        width:2px;height:28px;border-radius:1px;background:Theme.ink;
+    }
+    private property<length> end:root.start + min(root.slots,root.tabs.length)*root.tab-width;
+    if root.overflow:Btn{x:root.end;width:34px;height:32px;icon:@image-url("../../assets/icons/more.svg");tip:Theme.t("Все вкладки","All tabs");clicked=>{Studio.anchor-x=self.absolute-position.x;Studio.anchor-y=48px;Bus.act("tabs","");}}
+    Btn{x:root.end + (root.overflow?36px:0px);width:34px;height:32px;icon:@image-url("../../assets/icons/plus.svg");tip:Theme.t("Новое подключение","New connection");clicked=>{Bus.act("palette","");}}
+    if root.catalog||root.browser:Btn{
+        x:root.tools-x;width:root.tools;height:34px;icon:@image-url("../../assets/icons/side.svg");
+        tip:root.browser?Theme.t("В терминал","Terminal"):Theme.t("Обзор","Overview");active:root.inspect&&!root.browser;
+        clicked=>{if root.browser{Bus.act("fs-exit","");}else{root.toggle-inspect();}}
+    }
+    if session:HorizontalLayout{x:root.tools-x;width:root.tools;height:36px;spacing:2px;
+        Btn{icon:@image-url("../../assets/icons/split.svg");tip:Theme.t("Разделить","Split");clicked=>{Bus.act("split-default",root.active);}}
+        if !root.squeezed:Btn{icon:@image-url("../../assets/icons/rows.svg");tip:Theme.t("Разделить по горизонтали","Split horizontally");clicked=>{Bus.act("split-y",root.active);}}
+        Btn{accent:Theme.folder;icon:@image-url("../../assets/icons/folder.svg");tip:"SFTP";clicked=>{Bus.act("files",root.active);}}
+        if !root.squeezed:Btn{icon:@image-url("../../assets/icons/command.svg");tip:Theme.t("Команды","Commands");clicked=>{Studio.anchor-x=self.absolute-position.x - 249px;Studio.anchor-y=48px;Bus.act("quick","");}}
+        if !root.squeezed:Btn{icon:@image-url("../../assets/icons/pulse.svg");tip:Theme.t("Обзор","Overview");clicked=>{Bus.act("session-info",root.active);}}
+        Btn{icon:@image-url("../../assets/icons/settings.svg");tip:Theme.t("Терминал","Terminal");clicked=>{Bus.act("style","");}}
+    }
+    Rectangle{y:parent.height - 1px;height:1px;background:#1f1f1f;}
+}

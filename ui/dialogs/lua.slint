@@ -1,0 +1,106 @@
+import {Theme,Label,Bus,Btn,Pic,Studio} from "../foundations/base.slint";
+import {ScrollView} from "std-widgets.slint";
+
+export struct MiniPane {number:string, x:int, y:int, w:int, h:int}
+export global LuaUi {
+ in-out property<string> name;
+ in-out property<string> original;
+ in-out property<string> initial;
+ in-out property<string> source;
+ in-out property<string> summary;
+ in-out property<string> font;
+ in-out property<color> bg;
+ in-out property<color> fg;
+ in-out property<color> accent;
+ in-out property<color> focus-color;
+ in-out property<[MiniPane]> panes;
+ in-out property<int> current;
+ in-out property<bool> valid;
+ in-out property<bool> resume;
+ in-out property<bool> connected;
+ in-out property<string> back;
+ in-out property<string> replace-action;
+ in-out property<string> error;
+ out property<bool> dirty:source!=original||name!=(initial==""?"workspace.lua":initial);
+}
+component Diagram inherits Rectangle {
+ background:LuaUi.bg;border-radius:9px;clip:true;border-width:1px;border-color:#333;
+ Rectangle{x:9px;y:9px;width:parent.width - 18px;height:parent.height - 18px;
+   for box in LuaUi.panes:Rectangle{
+    x:parent.width*box.x/1200;y:parent.height*box.y/720;
+    width:max(1px,parent.width*box.w/1200 - 2px);height:max(1px,parent.height*box.h/720 - 2px);
+    border-radius:4px;border-width:1px;border-color:box.number=="1"?LuaUi.focus-color:#565656;
+    background:box.number=="1"?LuaUi.focus-color.transparentize(0.9):#ffffff09;
+    if self.width>14px&&self.height>15px:Label{text:box.number;color:box.number=="1"?LuaUi.focus-color:LuaUi.fg;font-size:12px;horizontal-alignment:center;}
+   }
+ }
+}
+export component LuaEditor inherits Rectangle{
+ in property<bool> live;
+ in property<string> issue;
+ private property<bool> small:root.width<855px;
+ in property<bool> editing;
+ init=>{if root.editing{source.focus();}}
+ changed editing=>{if root.editing{source.focus();}else{delay.stop();}}
+ background:Theme.canvas;
+ TouchArea{}
+  delay:=Timer{running:false;interval:320ms;triggered=>{self.stop();Bus.act("lua-check","");}}
+ panel:=Rectangle{
+  width:root.width;height:root.height;
+    private property<length> margin:root.small?14px:24px;
+  private property<length> side:root.width<520px?161px:root.small?194px:clamp(self.width*0.29,238px,352px);
+  Pic{x:panel.margin;y:19px;width:21px;height:21px;tint:Theme.lua;source:@image-url("../../assets/icons/lua.svg");}
+  Label{x:panel.margin + 30px;y:0px;height:58px;font-size:17px;font-weight:600;text:Theme.t("Профили Lua","Lua profiles");}
+  Btn{x:parent.width - 219px;y:12px;width:110px;height:34px;text-size:13px;title:Theme.t("Открыть файл","Open file");clicked=>{Bus.act("lua-file","");}}
+  Btn{x:parent.width - 104px;y:12px;width:88px;height:34px;text-size:13px;title:Theme.t("Папка","Folder");icon:@image-url("../../assets/icons/folder.svg");size:15px;clicked=>{Bus.act("style-dir","");}}
+  input:=Rectangle{
+   x:panel.margin;y:59px;width:panel.width - panel.margin*3 - panel.side;height:35px;
+   background:Theme.field;border-width:1px;border-color:name.has-focus?#777:#2a2a2a;border-radius:8px;
+   name:=TextInput{ x:11px;width:parent.width - 54px;height:parent.height;vertical-alignment:center;
+     text <=> LuaUi.name;single-line:true;color:Theme.ink;font-family:"Cascadia Mono";font-size:13px;accessible-label:Theme.t("Имя файла","File name");
+     accepted=>{source.focus();}
+     key-pressed(e)=>{if e.text==Key.Escape{Bus.act("cancel","");return accept;}return reject;}
+   }
+   if LuaUi.dirty:Rectangle{x:parent.width - 18px;width:6px;height:6px;border-radius:3px;background:Theme.amber;}
+  }
+  editor:=Rectangle{x:panel.margin;y:103px;width:input.width;height:panel.height - self.y - (panel.tight?113px:83px);
+   background:Theme.field;border-width:1px;border-color:source.has-focus?#464646:#262626;border-radius:9px;
+   ScrollView{x:9px;y:9px;width:parent.width - 12px;height:parent.height - 18px;content-width:self.visible-width;
+    source:=TextInput{
+      x:0px;y:0px;
+      text <=> LuaUi.source;single-line:false;width:parent.visible-width;height:max(self.preferred-height,parent.visible-height);
+      font-family:"Cascadia Mono";font-size:root.small?12px:14px;wrap:word-wrap;color:#e6e6e6;
+      vertical-alignment:top;selection-background-color:#393939;accessible-label:Theme.t("Код Lua","Lua code");
+      edited=>{LuaUi.valid=false;LuaUi.replace-action="";LuaUi.error="";delay.restart();}
+      cursor-position-changed(pos)=>{
+        if pos.y + parent.content-y < 0px{parent.content-y=min(0px, -pos.y);}
+        if pos.y + parent.content-y > parent.visible-height - 21px{parent.content-y=min(0px,parent.visible-height - pos.y - 21px);}
+      }
+      key-pressed(e)=>{if e.text==Key.Escape{Bus.act("cancel","");return accept;}if e.modifiers.control&&(e.text=="s"||e.text=="S"||e.text=="ы"||e.text=="Ы"){Bus.act("lua-save","");return accept;}return reject;}
+    }
+   }
+  }
+  ScrollView{x:editor.x + editor.width + panel.margin;y:59px;width:panel.side;height:editor.height + 44px;content-width:self.visible-width;
+   VerticalLayout{width:parent.width;padding-right:3px;alignment:start;spacing:7px;
+    Label{text:LuaUi.valid?Theme.t("Предпросмотр","Preview"):Theme.t("Последний вид","Last valid preview");height:25px;font-size:13px;font-weight:600;}
+    Diagram{opacity:LuaUi.valid?1:0.5;height:clamp(panel.height * 0.21,86px,174px);}
+    Rectangle{height:54px;background:LuaUi.bg;border-radius:8px;border-color:#242424;border-width:1px;clip:true;
+     Label{x:10px;y:4px;height:22px;width:parent.width - 20px;text:"dev  ~/apps  main";font-family:LuaUi.font;font-size:13px;color:LuaUi.accent;}
+     Label{x:10px;y:25px;height:22px;width:parent.width - 20px;text:"❯ git status";font-family:LuaUi.font;font-size:13px;color:LuaUi.fg;}
+    }
+    Label{text:LuaUi.summary;color:Theme.hint;wrap:word-wrap;font-size:12px;height:34px;}
+    Rectangle{height:1px;background:#282828;}
+    Btn{left:true;height:34px;text-size:13px;title:Theme.t("Схема из трёх панелей","Three-pane layout");soft:true;clicked=>{Bus.act("lua-example","");}}
+    Btn{left:true;height:34px;text-size:13px;title:Theme.t("Текущая раскладка","Current layout");soft:true;clicked=>{Bus.act("lua-current","");}}
+    Label{text:Theme.t("Ctrl+S применяет профиль. «Собрать» также откроет недостающие панели текущего сервера.","Ctrl+S saves and applies. Build also opens any missing panes on this server.");font-size:12px;wrap:word-wrap;color:Theme.muted;}
+   }
+  }
+  Rectangle{x:panel.margin;y:parent.height - (panel.tight?106px:76px);height:1px;width:parent.width - panel.margin*2;background:#272727;}
+  private property<bool> tight:self.width<570px&&self.build;
+  private property<bool> build:root.live&&LuaUi.valid&&LuaUi.panes.length>1&&LuaUi.panes.length>=LuaUi.current;
+  Pic{x:panel.margin;y:parent.height - (panel.tight?89px:45px);width:15px;height:15px;source:root.issue!=""?@image-url("../../assets/icons/state-error.svg"):!LuaUi.valid||LuaUi.dirty?@image-url("../../assets/icons/clock.svg"):@image-url("../../assets/icons/state-ok.svg");tint:root.issue!=""?Theme.red:!LuaUi.valid||LuaUi.dirty?Theme.amber:Theme.green;}
+  Label{x:panel.margin + 23px;y:parent.height - (panel.tight?105px:71px);height:panel.tight?44px:65px;width:parent.width - (panel.tight?40px:panel.build?410px:262px) - panel.margin;text:root.issue!=""?root.issue:!LuaUi.valid?Theme.t("Проверка…","Checking…"):LuaUi.dirty?Theme.t("Изменения не сохранены","Unsaved changes"):Theme.t("Профиль прошёл проверку","Profile validated");font-size:12px;color:root.issue!=""?Theme.red:Theme.hint;wrap:char-wrap;}
+  if panel.build:Btn{x:parent.width - 368px;y:parent.height - 56px;width:146px;height:36px;text-size:13px;soft:true;title:Theme.t("Собрать","Build")+" · "+LuaUi.panes.length;clicked=>{Bus.act("lua-build","");}}
+  Btn{x:parent.width - 217px;y:parent.height - 56px;width:201px;height:36px;light:true;text-size:13px;title:Theme.t("Сохранить и применить","Save and apply");clicked=>{Bus.act("lua-save","");}}
+ }
+}

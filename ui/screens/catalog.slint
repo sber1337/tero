@@ -1,0 +1,173 @@
+import {Folder,Pic,Btn,Label,Theme,Item,Bus,Studio} from "../foundations/base.slint";
+import {Artwork} from "../components/motion.slint";
+import {Card} from "../components/card.slint";
+import {ScrollView,ListView} from "std-widgets.slint";
+
+component Datum inherits Rectangle{
+ in property<string> name;
+ in property<string> value;
+ in property<image> logo;
+ in property<int> percent:-1;
+ height:30px;
+ Label{text:root.name;color:Theme.muted;font-size:13px;width:parent.width * 0.43;x:0px;}
+ if root.percent>=0:Rectangle{x:parent.width * 0.33;width:parent.width * 0.44;height:3px;border-radius:2px;background:#292929;
+  Rectangle{x:0px;width:parent.width * root.percent/100;height:3px;background:root.percent>90?#efbd69:#d5d5d5;border-radius:2px;}}
+ if root.logo.width>0:Image{source:root.logo;x:parent.width - val.width - 23px;width:16px;height:16px;image-fit:contain;}
+ val:=Label{text:root.percent>=0?root.percent+"%":root.value==""?"—":root.value;font-size:13px;width:min(self.preferred-width,parent.width * 0.58);x:parent.width - self.width;horizontal-alignment:right;}
+}
+component Overview inherits Rectangle{
+ in property<Item> data;
+ background:Theme.surface;
+ Rectangle{x:0px;width:1px;background:Theme.edge;}
+ ScrollView{x:16px;width:parent.width - 24px;content-width:self.visible-width;
+  VerticalLayout{width:parent.width;padding-left:4px;padding-right:12px;padding-bottom:22px;
+   Rectangle{height:56px;
+    Label{x:0px;width:parent.width - 110px;text:Theme.t("Обзор","Overview");font-weight:600;font-size:15px;}
+    HorizontalLayout{x:parent.width - 102px;width:102px;height:32px;
+     Btn{icon:@image-url("../../assets/icons/star.svg");accent:root.data.mark?#fff:#777;active:root.data.mark;tip:root.data.mark?Theme.t("Из избранного","Unfavorite"):Theme.t("В избранное","Favorite");clicked=>{Bus.act("fav",root.data.id);}}
+     Btn{icon:@image-url("../../assets/icons/edit.svg");tip:Theme.t("Изменить","Edit");clicked=>{Bus.act("edit",root.data.id);}}
+     Btn{icon:@image-url("../../assets/icons/more.svg");tip:Theme.t("Действия","Actions");clicked=>{Studio.anchor-x=self.absolute-position.x;Studio.anchor-y=self.absolute-position.y + 32px;Bus.act("menu",root.data.id);}}
+    }
+   }
+   Artwork{height:clamp(root.height * 0.235,90px,236px);scene:"planet";}
+   Label{height:36px;text:root.data.title;font-size:21px;font-weight:620;horizontal-alignment:center;}
+   Label{height:24px;text:root.data.user+"@"+root.data.subtitle;font-family:"Cascadia Mono";font-size:12px;color:Theme.muted;horizontal-alignment:center;}
+   Rectangle{height:16px;}
+   HorizontalLayout{height:38px;spacing:8px;
+    Btn{icon:@image-url("../../assets/icons/terminal.svg");title:Theme.t("Подключиться","Connect");light:true;clicked=>{Bus.act("connect",root.data.id);}}
+    Btn{width:40px;soft:true;icon:@image-url("../../assets/icons/folder.svg");tip:"SFTP";clicked=>{Bus.act("sftp-pick",root.data.id);}}
+   }
+   Rectangle{height:36px;Rectangle{height:1px;background:Theme.edge;}}
+   Datum{name:Theme.t("Система","System");value:root.data.meta;logo:root.data.pic;}
+   Datum{name:Theme.t("Регион","Region");value:root.data.country;logo:root.data.flag;}
+   Datum{name:Theme.t("Порт","Port");value:root.data.port;}
+   Datum{name:Theme.t("Вход","Login");value:root.data.auth;}
+   Rectangle{height:24px;Rectangle{height:1px;background:Theme.edge;}}
+   Rectangle{height:34px;
+    Label{x:0px;text:Theme.t("Ресурсы","Resources");font-weight:600;}
+    Btn{x:parent.width - 34px;width:34px;size:15px;icon:@image-url("../../assets/icons/pulse.svg");tip:Theme.t("Мониторинг","Monitoring");clicked=>{Bus.act("overview",root.data.id);}}
+   }
+   if root.data.cpu>=0||root.data.ram>=0:VerticalLayout{
+    Datum{name:"CPU";percent:root.data.cpu;}
+    Datum{name:Theme.t("Память","Memory");percent:root.data.ram;}
+    Datum{name:Theme.t("Диск","Disk");value:root.data.disk;}
+   }
+   if root.data.cpu<0&&root.data.ram<0:Label{height:35px;font-size:12px;color:Theme.muted;wrap:word-wrap;text:Theme.t("Данные появятся после подключения","Connect to see resource usage");}
+  }
+ }
+}
+export component CatalogView inherits Rectangle{
+ in property<[Item]> hosts;
+ in property<[Folder]> folders;
+ in property<bool> flat;
+ private property<bool> framed:root.folders.length>0;
+ private property<length> gap:56px;
+ in property<[Item]> nav;
+ in property<Item> overview;
+ in property<int> host-index;
+ private property<int> columns:dense?1:max(1,floor((main.width - (framed?26px:4px))/Theme.card-width));
+ private property<int> current-row:floor(host-index/columns);
+ function reveal(){
+    if root.host-index>=0 && root.host-index<root.hosts.length {
+        if root.framed {
+            let top = Bus.folder-row(root.folders,root.columns,root.host-index,list.step/1px,root.gap/1px)*1px;
+            if top < -blocks.content-y {blocks.content-y=min(0px,root.gap - top);}
+            if top + list.step > blocks.height - blocks.content-y {blocks.content-y=blocks.height - top - list.step;}
+        } else {
+        if root.current-row * list.step < -list.content-y {list.content-y= -root.current-row * list.step;}
+        if (root.current-row + 1) * list.step > list.height - list.content-y {list.content-y=list.height - (root.current-row + 1)*list.step;}
+        }
+    }
+ }
+ init=>{Studio.columns=root.columns;}
+ changed columns=>{Studio.columns=root.columns;root.reveal();}
+ changed host-index=>{root.reveal();}
+ changed framed=>{root.reveal();}
+ changed dense=>{root.reveal();}
+ in property<string> category;
+ in property<string> caption;
+ in property<bool> masked;
+ in property<bool> dense;
+ in property<bool> sorted;
+ in property<bool> only-live;
+ in property<bool> inspect;
+ private property<bool> grouped:category=="fav"||category.starts-with("g:");
+ private property<length> content-width:root.width;
+ private property<length> margin:content-width<660px?14px:22px;
+ private property<length> overview-width:inspect&&overview.id!=""&&content-width>=530px?clamp(root.width * 0.285,244px,398px):0px;
+ background:Theme.canvas;
+ if root.overview-width>0px:Overview{x:parent.width - root.overview-width;width:root.overview-width;data:root.overview;}
+ main:=Rectangle{x:root.margin;width:root.content-width - root.overview-width - 2*root.margin;
+  private property<bool> tiny:self.width<275px;
+  private property<bool> stacked:self.width<460px;
+  private property<length> heading:tiny?56px:stacked?94px:78px;
+  private property<bool> folder-action:root.category.starts-with("g:")||(root.category=="all"&&root.nav.length>3&&root.nav[3].id!="");
+  private property<length> actions:(root.grouped?180px:216px) + (folder-action?36px:0px);
+  private property<length> response:tiny?47px:self.width<375px?106px:140px;
+  Rectangle{height:main.heading;y:0px;
+   title:=Label{x:0px;y:main.stacked?6px:0px;height:main.stacked?37px:parent.height;
+    text:root.caption;width:min(self.preferred-width,max(1px,parent.width - (main.stacked?0px:main.actions) - 48px));font-size:22px;font-weight:620;}
+   Label{x:title.width + 11px;y:title.y;height:title.height;width:32px;text:root.hosts.length;font-size:13px;color:Theme.muted;}
+   if !main.tiny:HorizontalLayout{x:parent.width - main.actions;y:main.stacked?48px:(parent.height - self.height)/2;
+    width:main.actions;height:35px;spacing:2px;
+    if main.folder-action:Btn{icon:root.grouped?@image-url("../../assets/icons/edit.svg"):@image-url("../../assets/icons/folder.svg");tip:root.grouped?Theme.t("Настройки папки","Folder settings"):Theme.t("По папкам","Group by folder");active:!root.grouped&&!root.flat;clicked=>{Bus.act(root.grouped?"folder-style":"folder-toggle",root.category);}}
+    Btn{icon:root.masked?@image-url("../../assets/icons/mask.svg"):@image-url("../../assets/icons/eye.svg");tip:Theme.t("Скрывать адреса","Hide addresses");active:root.masked;size:16px;clicked=>{Bus.act("mask","");}}
+    if !root.grouped:Btn{icon:@image-url("../../assets/icons/pulse.svg");tip:Theme.t("Только активные","Active only");active:root.only-live;clicked=>{Bus.act("only-live","");}}
+    Btn{icon:root.dense?@image-url("../../assets/icons/grid.svg"):@image-url("../../assets/icons/list.svg");tip:root.dense?Theme.t("Карточки","Cards"):Theme.t("Компактный список","Compact list");clicked=>{Bus.act("density","");}}
+    Btn{width:108px;text-size:13px;light:true;icon:@image-url("../../assets/icons/plus.svg");title:root.grouped?Theme.t("Выбрать","Choose"):Theme.t("Добавить","Add");size:15px;clicked=>{Bus.act(root.grouped?"members":"new","");}}
+   }
+  }
+  if root.hosts.length>0&&root.dense:Rectangle{y:main.heading;height:32px;
+   Btn{x:0px;width:113px;height:32px;left:true;text-size:12px;title:Theme.t("Сервер","Server")+(root.sorted?" ↑":"");clicked=>{Bus.act("sort","");}}
+   if parent.width>476px:Label{x:parent.width * 0.46;text:Theme.t("Папка","Folder");color:Theme.muted;font-size:12px;}
+   if !main.tiny:Label{x:parent.width - main.response;width:main.response - 8px;text:Theme.t("Отклик SSH","SSH response");color:Theme.muted;font-size:12px;}
+   Rectangle{y:parent.height - 1px;height:1px;background:Theme.edge;}
+  }
+  if root.hosts.length==0:VerticalLayout{y:main.heading;height:parent.height - main.heading - 50px;alignment:center;spacing:12px;
+   Artwork{height:112px;scene:root.only-live?"search":root.grouped?"folder":"servers";}
+   Label{height:34px;text:root.only-live?Theme.t("Нет активных сеансов","No active sessions"):root.category=="all"?Theme.t("Первый сервер","Your first server"):Theme.t("Серверов пока нет","No servers yet");font-size:19px;font-weight:600;horizontal-alignment:center;}
+   if !main.tiny:HorizontalLayout{height:36px;alignment:center;spacing:8px;
+    Btn{width:min(168px,(main.width - 8px) * 0.58);light:true;title:root.only-live?Theme.t("Сбросить фильтр","Clear filter"):root.grouped?Theme.t("Выбрать серверы","Choose servers"):Theme.t("Добавить сервер","Add server");clicked=>{Bus.act(root.only-live?"only-live":root.grouped?"members":"new","");}}
+    if !root.grouped&&!root.only-live:Btn{width:min(125px,(main.width - 8px) * 0.42);soft:true;title:Theme.t("Импорт SSH","Import SSH");clicked=>{Bus.act("import","");}}
+   }
+  }
+  list:=ListView{y:main.heading + (root.dense?38px:0px);height:max(44px,parent.height - self.y - 47px);width:parent.width;visible:root.hosts.length>0&&!root.framed;
+   out property<length> step:root.dense?45px:102px;
+   for row in (root.framed?0:ceil(root.hosts.length/root.columns)):Rectangle{
+    height:list.step;width:list.visible-width;
+    private property<length> stride:(self.width + 6px)/root.columns;
+    for col in root.columns:Rectangle{
+      x:col * parent.stride;width:parent.stride - 10px;height:root.dense?list.step:list.step - 10px;
+      private property<int> idx:row * root.columns + col;
+      if self.idx<root.hosts.length:Card{width:parent.width;height:parent.height;data:root.hosts[parent.idx];compact:root.dense;show-group:main.width>476px;response:main.response;}
+    }
+   }
+  }
+  blocks:=ListView{visible:root.framed;y:list.y;height:list.height;width:parent.width;
+   // Keep the grid pitch shared across folders, even when a row is only partly filled.
+   private property<length> stride:(self.visible-width - 4px - 10px)/root.columns;
+   for folder in root.folders:Rectangle{
+    width:blocks.visible-width;height:root.gap + ceil(folder.count/root.columns)*list.step;
+    Rectangle{x:0px;y:0px;width:10px + clamp(folder.count,1,root.columns)*blocks.stride;height:parent.height - 10px;
+     border-width:1px;border-radius:Theme.card-radius + 2px;border-color:folder.tint.with-alpha(0.33);
+     Pic{x:15px;y:13px;width:17px;height:17px;source:folder.icon;tint:folder.tint;}
+     folder-title:=Label{x:40px;y:0px;height:43px;width:min(self.preferred-width,max(10px,parent.width - 153px));text:folder.title;font-size:14px;font-weight:600;}
+     Label{x:folder-title.x + folder-title.width + 8px;y:0px;height:43px;width:34px;text:folder.count;color:Theme.hint;font-size:12px;}
+     if folder.id!="":Btn{x:parent.width - 74px;y:5px;width:32px;height:32px;size:15px;tip:Theme.t("Настройки папки","Folder settings");icon:@image-url("../../assets/icons/edit.svg");clicked=>{Bus.act("folder-style","g:"+folder.id);}}
+     if folder.id!="":Btn{x:parent.width - 39px;y:5px;width:32px;height:32px;size:15px;tip:Theme.t("Выбрать серверы","Choose servers");icon:@image-url("../../assets/icons/plus.svg");clicked=>{Bus.act("members","g:"+folder.id);}}
+     for idx in folder.count:Card{
+        x:10px + mod(idx,root.columns)*blocks.stride;y:43px + floor(idx/root.columns)*list.step;
+        width:blocks.stride - 10px;height:list.step - (root.dense?2px:10px);
+        data:root.hosts[folder.start + idx];compact:root.dense;show-group:main.width>476px;response:main.response;in-folder:true;
+     }
+    }
+   }
+  }
+  Rectangle{y:parent.height - 44px;height:44px;
+   Rectangle{height:1px;y:0px;background:Theme.edge;}
+   if !main.tiny:Label{x:3px;width:parent.width - action-button.width - 52px;color:Theme.muted;font-size:12px;text:root.columns>1?Theme.t("Стрелки   Выбор      Enter   Подключиться","Arrows   Select      Enter   Connect"):Theme.t("↑ ↓   Выбор      Enter   Подключиться","↑ ↓   Select      Enter   Connect");}
+   if !root.dense&&root.hosts.length>0:Btn{x:action-button.x - 38px;width:34px;height:31px;title:root.sorted?"A↑":"A↕";tip:Theme.t("Сортировка по имени","Sort by name");clicked=>{Bus.act("sort","");}}
+   action-button:=Btn{x:parent.width - self.width;width:parent.width<375px?36px:138px;height:32px;text-size:12px;tip:Theme.t("Все действия","All actions");title:self.width>36px?self.tip:"";icon:@image-url("../../assets/icons/command.svg");size:14px;clicked=>{Bus.act("palette","");}}
+  }
+ }
+}

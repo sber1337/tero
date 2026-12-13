@@ -1,0 +1,85 @@
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog.gallery {
+  background: transparent;
+  backdrop-filter: none;
+  padding: 0;
+  border: none;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+.gallery[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.gallery::backdrop {
+  background-color: #020202eb;
+  backdrop-filter: blur(16px);
+}
+.gallery-bar {
+  width: min(96vw, 1680px);
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: clamp(50px, 8dvh, 80px);
+  gap: 5px;
+}
+.gallery-bar strong {
+  margin: 0 auto 0 10px;
+  font-size: clamp(14px, 2vw, 18px);
+  font-weight: 550;
+  letter-spacing: -0.02em;
+}
+.gallery-bar button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: clamp(36px, 10vw, 44px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #eee;
+}
+.gallery-bar button:hover {
+  background: #ffffff19;
+}
+.gallery-bar svg {
+  width: 21px;
+}
+.gallery .viewport {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #555 transparent;
+}
+.gallery .viewport::-webkit-scrollbar {
+  display: block;
+  width: 6px;
+  height: 6px;
+}
+.gallery .viewport img {
+  flex: none;
+  margin: auto;
+  width: min(96vw, 1680px, calc((100dvh - clamp(50px, 8dvh, 80px) - 3dvh) * 1.6));
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px #ffffff30;
+  cursor: pointer;
+}
+.gallery.actual-size img {
+  width: 1680px;
+}
+@media (max-width: 430px) {
+  .gallery-bar strong {
+    margin-left: 4px;
+    text-wrap: balance;
+  }
+}

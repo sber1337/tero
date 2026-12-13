@@ -1,0 +1,59 @@
+import {Theme,Label,Pic,Item,Bus} from "../foundations/base.slint";
+import {Artwork} from "../components/motion.slint";
+import {ListView} from "std-widgets.slint";
+
+export component Palette inherits Rectangle{
+ in property<string> heading;
+ in property<[Item]> items;
+ private property<int> current;
+ private property<length> step:42px;
+ private property<int> lines:clamp(floor((root.height - 161px)/root.step),1,10);
+ function choose(){
+   if current>=0&&current<items.length{
+     Bus.act(items[current].detail,items[current].id);
+   }
+ }
+ function advance(n:int){
+    if items.length>0{
+     current=mod(current+n+items.length,items.length);
+     if current*root.step < -list.content-y {list.content-y= -current*root.step;}
+     if (current + 1)*root.step > list.height - list.content-y {list.content-y=list.height - (current + 1)*root.step;}
+    }
+ }
+ background:#0009;
+ TouchArea{clicked=>{Bus.act("cancel","");}}
+ init=>{search.focus();}
+ focus:=FocusScope{
+  key-pressed(e)=>{
+    if e.text==Key.Escape{Bus.act("cancel","");return accept;}
+    if e.text==Key.DownArrow||e.text==Key.UpArrow{root.advance(e.text==Key.DownArrow?1:-1);return accept;}
+    return reject;
+  }
+  Rectangle{width:min(540px,root.width - 44px);height:list.height + 113px;y:max(24px,min(parent.height*0.15,(parent.height - self.height)/2));background:Theme.panel;clip:true;border-radius:16px;border-color:#333;border-width:1px;
+   TouchArea{}
+   Pic{x:20px;y:20px;source:@image-url("../../assets/icons/search.svg");}
+   if search.text=="":Label{x:54px;y:0px;height:58px;width:search.width;text:root.heading;color:Theme.muted;font-size:16px;}
+   search:=TextInput{x:54px;y:0px;height:58px;width:parent.width - 112px;accessible-label:root.heading;font-size:16px;color:Theme.ink;single-line:true;vertical-alignment:center;
+     edited=>{root.current=0;list.content-y=0px;Bus.act("palette-filter",self.text);}
+     accepted=>{root.choose();}
+   }
+   Label{x:parent.width - 50px;y:0px;height:58px;text:"Esc";font-size:12px;color:Theme.muted;}
+   Rectangle{y:57px;height:1px;background:#252525;}
+   list:=ListView{y:65px;width:parent.width - 16px;height:root.items.length==0?130px:min(root.lines,root.items.length)*root.step;
+    for h[i] in root.items:Rectangle{height:root.step;border-radius:7px;background:root.current==i?#212121:transparent;
+      Image{x:13px;width:17px;height:17px;image-fit:contain;source:h.pic;}
+      Label{x:42px;width:parent.width - self.x - subtitle.width - 26px;text:h.title;font-weight:root.current==i?550:450;color:root.current==i?Theme.ink:#ccc;}
+      subtitle:=Label{x:parent.width - self.width - 13px;width:min(144px,parent.width * 0.31);text:h.subtitle;horizontal-alignment:right;font-family:"Cascadia Mono";font-size:12px;color:Theme.muted;}
+      TouchArea{mouse-cursor:pointer;moved=>{root.current=i;}clicked=>{root.current=i;root.choose();}}
+    }
+   }
+   if root.items.length==0:VerticalLayout{y:69px;height:115px;alignment:center;
+      Artwork{height:76px;scene:"search";}
+      Label{height:26px;horizontal-alignment:center;text:Theme.t("Ничего не найдено","No matches");color:#aaa;}
+   }
+   Rectangle{y:parent.height - 41px;height:1px;background:#252525;}
+   Label{x:17px;y:parent.height - 41px;width:parent.width * 0.4 - 20px;height:40px;text:Theme.t("↑ ↓   Выбор","↑ ↓   Select");font-size:12px;color:Theme.muted;}
+   if root.items.length>0:Label{x:parent.width * 0.4;width:parent.width - self.x - 17px;y:parent.height - 41px;height:40px;horizontal-alignment:right;text:"Enter    "+(root.current<root.items.length&&root.items[root.current].detail=="connect"?Theme.t("Подключиться","Connect"):Theme.t("Открыть","Open"));font-size:12px;color:#aaa;}
+  }
+ }
+}

@@ -1,0 +1,34 @@
+import {Btn,Pic,Label,Bus,Theme,Item} from "../foundations/base.slint";
+import {ListView} from "std-widgets.slint";
+
+export component Picker inherits Rectangle {
+    in property<[Item]> choices;
+    in property<string> heading;
+    in property<length> panel-width;
+    TouchArea{clicked=>{Bus.act("pick-close","");}}
+    FocusScope{
+    key-pressed(e)=>{if e.text==Key.Escape{Bus.act("pick-close","");return accept;}return reject;}
+    Rectangle{
+        x:parent.width - self.width;width:min(root.panel-width,root.width);clip:true;
+        background:#0b0b0b;border-color:#232323;border-width:1px;
+        TouchArea{}
+        Btn{x:11px;y:11px;width:34px;height:32px;size:16px;soft:true;icon:@image-url("../../assets/icons/back.svg");tip:Theme.t("Назад","Back");clicked=>{Bus.act("pick-close","");}}
+        Label{x:55px;y:10px;height:34px;width:parent.width - 72px;font-size:18px;font-weight:600;text:root.heading;}
+        Rectangle{x:16px;y:54px;width:parent.width - 32px;height:36px;border-radius:18px;background:Theme.canvas;border-color:input.has-focus?#777:Theme.edge;border-width:1px;
+            Pic{x:12px;source:@image-url("../../assets/icons/search.svg");width:16px;height:16px;}
+            if input.text=="":Label{x:input.x;width:input.width;text:Theme.t("Поиск","Search");color:Theme.hint;}
+            input:=TextInput{x:37px;width:parent.width - 50px;height:parent.height;vertical-alignment:center;color:Theme.ink;single-line:true;
+                edited=>{list.content-y=0px;Bus.act("pick-filter",self.text);}
+                accepted=>{if root.choices.length>0{Bus.act("pick-value",root.choices[0].id);}}
+            }
+        }
+        if root.choices.length==0:Label{y:115px;height:24px;text:Theme.t("Ничего не найдено","No matches");color:Theme.hint;horizontal-alignment:center;}
+        list:=ListView{x:12px;y:101px;width:parent.width - 24px;height:max(0px,parent.height - 114px);
+            for choice in root.choices:Rectangle{height:37px;
+                Btn{x:0;y:1px;height:35px;left:true;title:choice.title;size:21px;native-color:true;icon:choice.pic;clicked=>{Bus.act("pick-value",choice.id);}}
+            }
+        }
+    }
+    }
+    init=>{input.focus();}
+}

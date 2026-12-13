@@ -1,0 +1,119 @@
+import {Connection} from "connection.slint";
+import {Theme,Label,Btn,Studio,Bus,Run,Phase,StatusIcon} from "../foundations/base.slint";
+export component Wallpaper inherits Rectangle{
+  if Studio.wall-image&&Studio.wallpaper.width>0:Image{
+   source:Studio.wallpaper;width:parent.width;height:parent.height;opacity:Studio.wall-opacity;
+   image-fit:Studio.wall-fit=="contain"?contain:Studio.wall-fit=="fill"?fill:cover;
+  }
+  if !Studio.wall-image||Studio.wallpaper.width==0:Rectangle{
+   background:@linear-gradient(Studio.wall-angle * 1deg,Studio.wall-from,Studio.wall-to);
+   opacity:Studio.wall-opacity;
+  }
+}
+export component TerminalText inherits Rectangle {
+ in property<[Run]> runs;
+ in property<image> logo;
+ in property<string> font;
+ in property<length> size;
+ in property<length> cell;
+ in property<length> line;
+ clip:true;
+ for run in runs:Rectangle{
+  x:run.x * root.cell;y:run.y * root.line;width:run.n * root.cell;height:root.line;background:Studio.wall-opacity>0&&run.bg==Studio.bg?transparent:run.bg;
+  if run.mark==0:Text{text:run.value;color:run.fg;font-family:root.font;font-size:root.size;font-weight:run.bold?700:400;vertical-alignment:center;horizontal-alignment:left;width:parent.width;}
+  if run.mark==1:Image{x:parent.width - self.width;source:root.logo;width:root.cell * 1.65;height:root.cell*1.65;image-fit:contain;}
+  if run.mark==2||run.mark==3:Image{x:parent.width - self.width;source:run.mark==2?@image-url("../../assets/icons/folder.svg"):@image-url("../../assets/icons/branch.svg");colorize:run.fg;width:root.cell*1.65;height:root.cell*1.65;image-fit:contain;}
+  if run.bar:Rectangle{x:0px;width:2px;background:Studio.caret;}
+  if run.underline:Rectangle{y:parent.height - 2px;height:1px;background:run.fg;}
+ }
+}
+export component Pane inherits Rectangle{
+ in property<Phase> phase;
+ in property<bool> vnc;
+ in property<image> picture;
+ in property<[Run]> runs;
+ in property<string> id;
+ in property<string> font;
+ in property<length> size;
+ in property<length> cell;
+ in property<length> line;
+ in property<bool> selected;
+ in property<string> context;
+ in property<bool> online;
+ in property<image> logo;
+ clip:true;background:Studio.bg;
+ private property<length> pad:Studio.padding*1px;
+ private property<bool> show-status:Studio.status&&(root.phase.code==0||root.width>=180px);
+ private property<length> status-height:root.show-status?32px:0px;
+ private property<bool> show-prompt:root.width>580px&&root.online&&!root.vnc;
+ private property<bool> show-style:root.width>450px&&!root.vnc;
+ private property<bool> show-zoom:root.width>240px&&!root.vnc;
+ border-width:1px;border-color:selected&&Studio.count>1?Studio.focus-color:#161616;
+ if !root.vnc&&root.phase.code==0&&Studio.wall-opacity>0:Rectangle{
+  x:1px;y:1px;width:max(1px,parent.width - 2px);height:max(1px,parent.height - root.status-height - 2px);
+  clip:true;
+  Wallpaper{}
+ }
+ if !root.vnc:TerminalText{x:root.pad;y:root.pad;width:max(0px,parent.width - root.pad*2);height:max(0px,parent.height - root.status-height - root.pad*2);runs:root.runs;logo:root.logo;font:root.font;size:root.size;cell:root.cell;line:root.line;}
+ if root.vnc&&root.picture.width>0:Rectangle{
+  x:1px;y:1px;width:parent.width - 2px;height:max(1px,parent.height - root.status-height - 2px);
+  background:Theme.field;
+  private property<float> factor:min(self.width/1px/max(1,root.picture.width),self.height/1px/max(1,root.picture.height));
+  Image{
+   width:max(1px,root.picture.width*1px*parent.factor);height:max(1px,root.picture.height*1px*parent.factor);
+   source:root.picture;image-fit:fill;
+   TouchArea{
+    private property<int> held;
+    function transmit(buttons:int){
+     Bus.pointer(root.id,buttons,floor(self.mouse-x/self.width*root.picture.width),floor(self.mouse-y/self.height*root.picture.height));
+    }
+    pointer-event(e)=>{
+     if e.kind==PointerEventKind.down{
+      Bus.act("focus",root.id);
+      self.held=e.button==PointerEventButton.left?1:e.button==PointerEventButton.right?4:2;
+     }else{self.held=0;}
+     self.transmit(self.held);
+    }
+    moved=>{if root.selected{self.transmit(self.held);}}
+    scroll-event(e)=>{self.transmit(e.delta-y>0px?8:16);return accept;}
+   }
+  }
+ }
+ if !root.vnc:TouchArea{
+  y:0px;height:max(0px,parent.height - root.status-height);
+  mouse-cursor:text;
+  pointer-event(e)=>{
+   if e.kind==PointerEventKind.down {Bus.act("focus",root.id);}
+   if e.button==PointerEventButton.left{
+    Bus.mouse(root.id,e.kind==PointerEventKind.down?0:2,floor((self.mouse-x - root.pad)/root.cell),floor((self.mouse-y - root.pad)/root.line));
+   }
+   if(e.button==PointerEventButton.right&&e.kind==PointerEventKind.down){Bus.act("paste",root.id);}
+  }
+  moved=>{if self.pressed {Bus.mouse(root.id,1,floor((self.mouse-x - root.pad)/root.cell),floor((self.mouse-y - root.pad)/root.line));}}
+  scroll-event(e)=>{if e.modifiers.control{Bus.act("zoom",e.delta-y>0px?"+":"-");return accept;}Bus.mouse(root.id,e.delta-y>0px?3:4,floor((self.mouse-x - root.pad)/root.cell),floor((self.mouse-y - root.pad)/root.line));return accept;}
+ }
+ if root.phase.code!=0&&root.visible:Connection{y:0px;height:max(0px,parent.height - root.status-height);phase:root.phase;id:root.id;}
+ if root.show-status:Rectangle{y:parent.height - root.status-height;height:root.status-height;background:Theme.status;
+  Rectangle{height:1px;y:0px;background:Theme.edge;}
+  StatusIcon{x:8px;width:15px;height:15px;phase:root.phase.code==0&&!root.online?8:root.phase.code;}
+  if Studio.count>1:TouchArea{
+   x:0px;width:max(1px,parent.width - (root.show-prompt?420px:root.show-style?280px:root.show-zoom?135px:0px));
+   mouse-cursor:move;
+   pointer-event(e)=>{
+    if e.button==PointerEventButton.left{
+     if e.kind==PointerEventKind.down {Bus.act("focus",root.id);}
+     if e.kind==PointerEventKind.up {Bus.swap-panes(root.id,round(self.mouse-x/1px),round((parent.y + self.mouse-y)/1px));}
+    }
+   }
+   double-clicked=>{Bus.act("tile-max","");}
+  }
+  Label{x:28px;width:max(1px,parent.width - (root.show-prompt?452px:root.show-style?312px:root.show-zoom?169px:36px));text:root.context;color:Theme.hint;font-size:12px;}
+  if root.show-prompt:Btn{x:parent.width - 416px;width:132px;height:32px;title:Theme.t("Строка Bash","Bash prompt");text-size:12px;clicked=>{Bus.act("prompt",root.id);}}
+  if root.show-style:Btn{x:parent.width - 276px;width:140px;height:32px;title:Studio.title;icon:@image-url("../../assets/icons/terminal.svg");size:14px;text-size:12px;clicked=>{Bus.act("style","");}}
+  if root.show-zoom:HorizontalLayout{x:parent.width - 133px;height:32px;width:126px;
+    Btn{title:"−";width:34px;clicked=>{Bus.act("zoom","-");}}
+    Btn{title:root.size/1px+" px";width:54px;text-size:12px;clicked=>{Bus.act("zoom","0");}}
+    Btn{title:"+";width:34px;clicked=>{Bus.act("zoom","+");}}
+  }
+ }
+}

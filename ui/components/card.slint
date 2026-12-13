@@ -1,0 +1,43 @@
+import {Btn,Pic,Label,Theme,Item,Bus,Studio} from "../foundations/base.slint";
+export component Card inherits Rectangle{
+ in property<Item> data;
+ in property<bool> compact;
+ in property<bool> in-folder;
+ in property<bool> show-group:root.width>476px;
+ in property<length> response:140px;
+ border-width:1px;border-color:data.chosen?(compact?#292929:#4b4b4b):compact?transparent:hit.has-hover?#333:Theme.edge;
+ border-radius:compact?Theme.radius:Theme.card-radius;background:data.chosen?Theme.select:hit.has-hover?Theme.hover:compact?transparent:Theme.card;
+ animate background, border-color{duration:Theme.feedback;}
+ accessible-role:button;accessible-label:data.title;
+ accessible-action-default=>{Bus.act("connect",data.id);}
+ if root.compact&&!data.chosen&&!hit.has-hover:Rectangle{y:parent.height - 1px;width:parent.width - 26px;height:1px;background:#171717;}
+ hit:=TouchArea{
+  mouse-cursor:pointer;
+  clicked=>{Bus.select-card(root.data.id,self.mouse-x / 1px,self.mouse-y / 1px);}
+  pointer-event(e)=>{
+   if(e.button==PointerEventButton.right&&e.kind==PointerEventKind.down){
+    Studio.anchor-x=self.absolute-position.x + self.mouse-x;Studio.anchor-y=self.absolute-position.y + self.mouse-y;Bus.act("menu",root.data.id);}
+   if(e.button==PointerEventButton.left&&e.kind==PointerEventKind.up&&self.mouse-x<0px){Bus.act("drop",root.data.id);}
+  }
+ }
+ Image{x:14px;y:root.compact?(parent.height - 18px)/2:14px;source:root.data.pic;width:root.compact?18px:20px;height:self.width;image-fit:contain;}
+ private property<length> cut:!compact?root.width - 32px:root.show-group?root.width * 0.46:root.width - root.response;
+ private property<length> start:43px;
+ name:=Label{x:root.start;y:root.compact?parent.height/2 - 19px:13px;height:22px;width:min(self.preferred-width,max(1px,root.cut - self.x - (root.data.mark?26px:12px)));text:root.data.title;font-size:root.compact?13px:14px;font-weight:600;}
+ if data.mark:Pic{x:name.x + name.width + 7px;y:name.y + 5px;width:12px;height:12px;source:@image-url("../../assets/icons/star.svg");tint:#bbb;}
+ Label{x:root.compact?root.start:14px;y:root.compact?parent.height/2 - 1px:38px;height:19px;width:max(1px,(root.compact?root.cut:parent.width) - self.x - 14px);text:root.data.user+"@"+root.data.subtitle;color:Theme.muted;font-family:"Cascadia Mono";font-size:root.compact?11px:12px;}
+ if !root.compact:Rectangle{x:14px;y:parent.height - 30px;height:19px;width:parent.width - 28px;
+   if root.data.flag.width>0:Image{x:0px;width:15px;height:12px;source:root.data.flag;image-fit:contain;}
+   Label{x:root.data.flag.width>0?21px:0px;width:max(1px,status.x - self.x - 6px);color:Theme.hint;font-size:12px;text:!root.in-folder&&root.data.group!=""?root.data.group:root.data.meta;}
+   status:=Label{x:parent.width - self.width;width:min(self.preferred-width,parent.width * 0.44);font-size:12px;horizontal-alignment:right;
+    color:root.data.state==1?Theme.green:root.data.state==2?#efbd69:Theme.hint;
+    text:root.data.state==2?Theme.t("Нет связи","Offline"):root.data.ping!=""?root.data.ping:root.data.state==1?"SSH":root.data.port=="22"?"":":"+root.data.port;}
+ }
+ if root.compact&&root.show-group:Label{x:root.cut;width:parent.width - self.x - root.response - 12px;font-size:13px;text:root.data.group==""?"—":root.data.group;color:Theme.hint;}
+ private property<bool> signal:root.compact&&root.data.ping!=""&&root.response>=140px;
+ if root.signal:HorizontalLayout{x:parent.width - root.response;height:11px;width:12px;spacing:2px;
+    for n in [0,1,2]:Rectangle{Rectangle{y:(2 - n)*3px;height:5px + n*3px;background:root.data.state==2?#646464:root.data.state==0?Theme.muted:root.data.ping.to-float()>100?#efbd69:Theme.green;}}
+ }
+ if root.compact&&root.response>50px:Label{x:parent.width - root.response + (root.signal?19px:0px);width:more.x - self.x - 5px;font-size:12px;text:root.data.state==2?Theme.t("Нет связи","Offline"):root.data.ping!=""?root.data.ping:root.data.state==1?"SSH":"—";color:root.data.ping!=""?#cfcfcf:#909090;}
+ more:=Btn{x:root.width - 42px;y:root.compact?(parent.height - self.height)/2:8px;width:34px;height:32px;size:16px;icon:@image-url("../../assets/icons/more.svg");tip:Theme.t("Действия","Actions");clicked=>{Studio.anchor-x=self.absolute-position.x;Studio.anchor-y=self.absolute-position.y + 30px;Bus.act("menu",root.data.id);}}
+}

@@ -1,0 +1,143 @@
+import {Theme,Label,Pic,Studio,Bus,Btn} from "../foundations/base.slint";
+import {PromptUi} from "prompt.slint";
+import {TerminalText,Wallpaper} from "../screens/pane.slint";
+import {ScrollView} from "std-widgets.slint";
+
+component LayoutChoice inherits Rectangle{
+ in property<int> kind;
+ in property<string> label;
+ in property<string> op;
+ private property<bool> selected:Studio.layout==kind;
+ border-radius:9px;border-width:1px;
+ border-color:selected?#545454:touch.has-hover?#343434:#232323;
+ background:selected?#212121:touch.has-hover?#191919:#121212;
+ accessible-role:button;accessible-label:label;accessible-action-default=>{Bus.act("tile-layout",op);}
+ diagram:=Rectangle{width:37px;height:24px;y:10px;
+  private property<color> fill:root.selected?Studio.focus-color:#b1b1b1;
+  if root.kind<3:Rectangle{x:0px;y:0px;width:root.kind==2?21px:17px;height:root.kind==1?11px:24px;border-radius:2px;background:parent.fill;}
+  if root.kind==1:Rectangle{x:0px;y:13px;width:17px;height:11px;border-radius:2px;background:#787878;}
+  if root.kind<3:Rectangle{x:root.kind==2?23px:19px;y:0px;width:root.kind==2?14px:18px;height:root.kind==0?8px:11px;border-radius:2px;background:#767676;}
+  if root.kind<3:Rectangle{x:root.kind==2?23px:19px;y:root.kind==0?10px:13px;width:root.kind==2?14px:18px;height:root.kind==0?14px:11px;border-radius:2px;background:#565656;}
+  if root.kind==3:HorizontalLayout{spacing:2px;for n in 3:Rectangle{background:n==0?diagram.fill:#676767;border-radius:2px;}}
+  if root.kind==4:VerticalLayout{spacing:2px;for n in 3:Rectangle{background:n==0?diagram.fill:#676767;border-radius:2px;}}
+ }
+ Label{text:root.label;height:22px;y:37px;font-size:12px;horizontal-alignment:center;color:root.selected?Theme.ink:Theme.hint;}
+ touch:=TouchArea{mouse-cursor:pointer;clicked=>{Bus.act("tile-layout",root.op);}}
+}
+component Heading inherits Label {height:35px;font-size:13px;font-weight:600;color:#aaa;}
+export component StylePanel inherits Rectangle {
+ in property<string> font;
+ in property<int> size;
+ in property<bool> live;
+ in property<string> issue;
+ private property<bool> entered;
+ private property<bool> pick-open;
+ init=>{entered=true;}
+ private property<int> section<=>Studio.style-section;
+ background:#0008;
+ TouchArea{clicked=>{Bus.act("cancel","");}}
+ panel:=Rectangle{
+   width:min(576px,root.width - 32px);height:min(root.height - 32px,root.section==0?578px:root.section==1?(root.live?520px:340px):Studio.profile!=""?391px:342px);
+   x:(parent.width - self.width)/2;y:(parent.height - self.height)/2 + (root.entered?0px:8px);
+   background:Theme.panel;border-width:1px;border-color:#2a2a2a;border-radius:17px;clip:true;
+   animate y{duration:Theme.speed;easing:ease-out;}
+   opacity:root.entered?1:0;animate opacity{duration:Theme.speed;}
+   TouchArea{}
+   Pic{x:21px;y:20px;source:@image-url("../../assets/icons/terminal.svg");}
+   Label{x:49px;y:0px;height:58px;font-size:18px;font-weight:610;text:Theme.t("Терминал","Terminal");}
+   Btn{x:parent.width - 49px;y:13px;width:34px;height:32px;icon:@image-url("../../assets/icons/close.svg");tip:Theme.t("Закрыть","Close");clicked=>{Bus.act("cancel","");}}
+   Rectangle{x:20px;y:58px;width:parent.width - 40px;height:38px;border-radius:11px;background:#060606;
+     HorizontalLayout{padding:2px;spacing:2px;
+       for tab-title[i] in [Theme.t("Темы","Themes"),Theme.t("Раскладка","Layout"),Theme.t("Профиль Lua","Lua profile")]:Btn{
+         title:tab-title;active:root.section==i;text-size:13px;clicked=>{root.section=i;area.content-y=0px;}
+       }
+     }
+   }
+   area:=ScrollView{content-y:Studio.show-end?min(0px,self.visible-height - self.content-height):0px;x:20px;y:102px;width:parent.width - 28px;height:parent.height - self.y - 12px;content-width:self.visible-width;
+    VerticalLayout{width:parent.width;alignment:start;padding-right:12px;padding-top:7px;padding-bottom:8px;spacing:5px;
+     if root.issue!="":Label{text:root.issue;wrap:word-wrap;color:Theme.red;font-size:13px;}
+     if root.section==0:VerticalLayout{spacing:5px;alignment:start;
+     Rectangle{height:98px;border-radius:13px;border-width:1px;border-color:#313131;background:Studio.bg;clip:true;
+      if Studio.wall-opacity>0:Wallpaper{}
+      Label{x:16px;y:10px;height:22px;width:parent.width - 30px;text:Studio.title;color:Studio.fg;opacity:0.65;font-size:12px;}
+      measure:=Text{font-family:root.font;font-size:min(root.width<700px?12:14,root.size)*1px;visible:false;text:"0000000000000000";}
+      TerminalText{x:14px;y:36px;width:parent.width - 28px;height:58px;
+        logo:PromptUi.logo;runs:PromptUi.preview;font:root.font;size:min(root.width<700px?12:14,root.size)*1px;cell:measure.preferred-width/16;line:20px;}
+     }
+     if Studio.profile!="":Label{height:25px;text:Theme.t("Выбор темы отключит профиль Lua.","Choosing a theme disables the Lua profile.");color:Theme.amber;font-size:12px;}
+     Rectangle{height:146px;
+     for t[i] in [{name:"Tero Black",a:#010101,b:#a5a5a5,c:#eee,d:#fff},{name:"Mint",a:#080d0a,b:#558271,c:#87bcaa,d:#ade2c1},{name:"Amber",a:#171108,b:#9d7347,c:#cfab6b,d:#f2d19a},{name:"Nord",a:#2e3440,b:#a3be8c,c:#81a1c1,d:#b48ead},{name:"Tokyo Night",a:#1a1b26,b:#9ece6a,c:#7aa2f7,d:#bb9af7},{name:"Gruvbox",a:#282828,b:#98971a,c:#d79921,d:#d65d0e},{name:"Catppuccin",a:#1e1e2e,b:#a6e3a1,c:#89b4fa,d:#f5c2e7},{name:"Solarized Dark",a:#002b36,b:#859900,c:#268bd2,d:#2aa198}]:Rectangle{
+       x:mod(i,2)*(parent.width + 6px)/2;y:floor(i/2)*37px;width:(parent.width - 6px)/2;height:35px;border-radius:8px;background:Studio.preset==i&&Studio.profile==""?#222:hit.has-hover?#191919:transparent;
+       HorizontalLayout{x:11px;width:69px;height:14px;spacing:4px;
+        for sw in [t.a,t.b,t.c,t.d]:Rectangle{background:sw;border-radius:4px;}}
+       Label{x:95px;text:t.name;font-size:13px;}
+       if Studio.preset==i&&Studio.profile=="":Label{x:parent.width - 28px;text:"✓";font-size:13px;}
+       hit:=TouchArea{mouse-cursor:pointer;clicked=>{Bus.act("style-theme",i);}}
+     }
+     }
+     Heading{text:Theme.t("Шрифт и курсор","Font and cursor");}
+     HorizontalLayout{height:36px;
+      Label{text:root.font;font-size:13px;}
+      Btn{title:"−";width:34px;clicked=>{Bus.act("zoom","-");}}
+      Btn{title:root.size+" px";width:58px;clicked=>{Bus.act("zoom","0");}}
+      Btn{title:"+";width:34px;clicked=>{Bus.act("zoom","+");}}
+     }
+     if Studio.profile=="":HorizontalLayout{height:34px;
+      for shape[i] in [Theme.t("Блок","Block"),Theme.t("Линия","Underline"),Theme.t("Черта","Bar")]:Btn{active:Studio.cursor==i;title:shape;clicked=>{Bus.act("style-cursor",i);}}
+     }
+     HorizontalLayout{height:36px;spacing:6px;
+     Btn{left:true;soft:true;height:36px;text-size:13px;title:Theme.t("Настроить строку Bash","Customize Bash prompt");icon:@image-url("../../assets/icons/terminal.svg");clicked=>{Bus.act("prompt","");}}
+     Btn{height:36px;text-size:13px;left:true;title:Theme.t("Настройки терминала","Terminal settings");icon:@image-url("../../assets/icons/settings.svg");clicked=>{Bus.act("appearance","");}}
+     }
+     }
+     if root.section==1:VerticalLayout{spacing:6px;alignment:start;
+     Heading{text:Theme.t("Раскладка панелей","Pane layout");}
+     HorizontalLayout{height:64px;spacing:root.width<700px?2px:5px;
+      LayoutChoice{kind:0;label:Theme.t("Вручную","Manual");op:"manual";}
+      LayoutChoice{kind:1;label:Theme.t("Сетка","Grid");op:"grid";}
+      LayoutChoice{kind:2;label:Theme.t("Главная","Master");op:"master";}
+      LayoutChoice{kind:3;label:Theme.t("Колонки","Columns");op:"columns";}
+      LayoutChoice{kind:4;label:Theme.t("Ряды","Rows");op:"rows";}
+     }
+     HorizontalLayout{height:34px;
+      Label{text:Theme.t("Зазор между панелями","Pane gap");font-size:13px;color:Theme.hint;}
+      Btn{title:"−";width:34px;clicked=>{Bus.act("tile-gap",Studio.gap - 2);}}
+      Btn{title:Studio.gap+" px";width:56px;text-size:13px;clicked=>{Bus.act("tile-gap","6");}}
+      Btn{title:"+";width:34px;clicked=>{Bus.act("tile-gap",Studio.gap + 2);}}
+     }
+     if root.live&&Studio.count>1:HorizontalLayout{height:34px;spacing:3px;
+       Btn{soft:true;text-size:12px;title:Studio.maximized?Theme.t("Показать все","Show all"):Theme.t("Развернуть","Maximize");clicked=>{Bus.act("tile-max","");}}
+       Btn{soft:true;text-size:12px;title:Theme.t("Поменять местами","Swap panes");clicked=>{Bus.act("tile-swap","");}}
+       Btn{soft:true;text-size:12px;title:Theme.t("Отделить","Detach");clicked=>{Bus.act("tile-detach","");}}
+     }
+     if root.live&&Studio.count>1:HorizontalLayout{height:34px;spacing:4px;
+       Btn{soft:true;text-size:12px;title:Theme.t("Повернуть разделитель","Rotate divider");clicked=>{Bus.act("tile-rotate","");}}
+       Btn{soft:true;text-size:12px;title:Theme.t("Выровнять","Balance");clicked=>{Bus.act("tile-balance","");}}
+     }
+     if root.live&&Studio.template-count>1&&Studio.template-count>=Studio.count:Btn{height:36px;soft:true;text-size:13px;title:Theme.t("Собрать раскладку Lua","Build Lua layout")+"  ·  "+Studio.template-count;clicked=>{Bus.act("tile-restore","");}}
+     if root.live&&Studio.available.length>0&&Studio.count<8:Btn{height:34px;left:true;icon:@image-url("../../assets/icons/plus.svg");title:Theme.t("Добавить открытую вкладку","Add an open tab");clicked=>{root.pick-open=!root.pick-open;}}
+     if root.pick-open:VerticalLayout{
+      for t in Studio.available:Btn{height:34px;icon:t.pic;native-color:true;left:true;title:t.title;clicked=>{Bus.act("tile-join",t.id);}}
+     }
+     Label{height:root.width<700px?50px:38px;text:Theme.t("Ctrl Shift D делит панель по выбранной схеме. Ctrl Shift Enter разворачивает её на всё окно.","Ctrl Shift D splits using this layout. Ctrl Shift Enter toggles the focused pane to full size.");font-size:12px;color:Theme.muted;wrap:word-wrap;}
+     }
+     if root.section==2:VerticalLayout{spacing:6px;alignment:start;
+     Btn{height:36px;soft:true;left:true;accent:Theme.lua;icon:@image-url("../../assets/icons/lua.svg");title:Theme.t("Редактор Lua","Lua editor");reserve:84px;clicked=>{Bus.act("lua","");}
+      Label{x:parent.width - 90px;width:78px;text:"Ctrl Shift L";font-size:12px;color:Theme.muted;horizontal-alignment:right;}}
+     Heading{text:Studio.profile==""?Theme.t("Файл профиля","Profile file"):Studio.profile;}
+     HorizontalLayout{height:35px;spacing:6px;
+      Btn{title:Theme.t("Выбрать файл","Choose file");soft:true;clicked=>{Bus.act("style-load","");}}
+      Btn{title:Theme.t("Папка","Folder");width:104px;icon:@image-url("../../assets/icons/folder.svg");soft:true;clicked=>{Bus.act("style-dir","");}}
+      Btn{width:38px;icon:@image-url("../../assets/icons/reload.svg");tip:"Ctrl Shift R";soft:true;clicked=>{Bus.act("style-reload","");}}
+     }
+     HorizontalLayout{height:34px;spacing:5px;
+      Btn{left:true;icon:@image-url("../../assets/icons/copy.svg");text-size:13px;title:Studio.profile!=""?Theme.t("Сохранить копию","Save a copy"):Theme.t("Создать профиль из настроек","Save settings as a new profile");clicked=>{Bus.act("style-copy","");}}
+      if Studio.profile!="":Btn{width:98px;text-size:13px;title:Theme.t("Изменить","Edit file");soft:true;clicked=>{Bus.act("style-edit","");}}
+     }
+     if Studio.profile!="":Btn{height:34px;title:Theme.t("Отключить ","Disable ")+Studio.profile;left:true;clicked=>{Bus.act("style-reset","");}}
+     Label{height:root.width<700px?50px:38px;text:Studio.profile==""?Theme.t("В папке есть пример tero.lua. Отредактируйте его и выберите файл.","Edit tero.lua in the profile folder, then choose the file."):Theme.t("Ctrl Shift R обновляет профиль. Выбор темы отключит его.","Ctrl Shift R reloads the profile. Choosing a theme disables it.");font-size:12px;color:Theme.muted;wrap:word-wrap;}
+     }
+    }
+   }
+ }
+}

@@ -1,0 +1,74 @@
+import {Btn,Pic,Label,Theme,Field,Bus} from "../foundations/base.slint";
+
+export component Editor inherits VerticalLayout {
+    in property<Field> data;
+    in property<int> index;
+    in property<bool> submit;
+    in property<bool> code;
+    in property<bool> autofocus;
+    in property<bool> dense;
+    private property<bool> secret:data.kind=="secret";
+    private property<bool> reveal;
+    private property<bool> branded:root.data.brand.width>0&&input.text==root.data.value;
+    private property<bool> pickable:data.kind=="os"||data.kind=="country"||data.kind=="group"||data.kind=="proxy"||data.kind=="keyfile";
+    private property<bool> multiline:data.kind=="multi";
+    spacing:dense?3px:4px;
+    if data.label!="":Label{height:root.dense?16px:17px;text:root.data.label;font-weight:500;font-size:13px;color:#cecece;}
+    box:=Rectangle {
+        height:root.code?clamp(input.preferred-height + 22px,166px,310px):root.multiline?clamp(input.preferred-height + 20px,root.dense?88px:102px,200px):root.dense?32px:35px;
+        background:#060606;border-radius:11px;border-width:1px;
+        border-color:input.has-focus?#919191:#2b2b2b;
+        clip:true;
+        if root.branded:Image{x:10px;width:17px;height:17px;source:root.data.brand;image-fit:contain;}
+        if input.text=="":Text{
+            x:input.x;y:input.y;width:input.width;height:input.height;
+            text:root.data.hint;font-size:13px;color:#939393;
+            vertical-alignment:root.multiline?top:center;overflow:elide;
+        }
+        input:=TextInput{
+            x:root.branded?33px:11px;y:root.multiline?9px:1px;
+            width:max(5px,parent.width - self.x - (root.secret||root.pickable?37px:11px));height:parent.height - 2*self.y;
+            text:root.data.value;color:Theme.ink;font-family:root.code?"Cascadia Mono":"Segoe UI Variable";font-size:root.code?13px:14px;single-line:!root.multiline;
+            wrap:root.multiline?word-wrap:no-wrap;vertical-alignment:root.multiline?top:center;
+            input-type:root.secret&&!root.reveal?password:text;
+            accessible-label:root.data.label;
+            edited=>{Bus.change(root.index,self.text);}
+            accepted=>{if root.submit&&!root.multiline{Bus.act("submit","");}}
+        }
+        if root.pickable:Btn{
+            x:parent.width - 36px;width:34px;height:32px;size:16px;
+            tip:root.data.label;
+            icon:root.data.kind=="keyfile"?@image-url("../../assets/icons/folder.svg"):@image-url("../../assets/icons/more.svg");
+            clicked=>{Bus.act("pick",root.index);}
+        }
+        if root.secret:Btn{
+            x:parent.width - 36px;width:34px;height:32px;size:16px;
+            tip:root.reveal?Theme.t("Скрыть","Hide"):Theme.t("Показать","Show");
+            icon:root.reveal?@image-url("../../assets/icons/mask.svg"):@image-url("../../assets/icons/eye.svg");
+            clicked=>{root.reveal=!root.reveal;}
+        }
+    }
+    init=>{if root.autofocus{input.focus();}}
+}
+
+export component ToggleRow inherits Btn {
+    in property<bool> checked;
+    height:36px;left:true;reserve:48px;soft:true;
+    Rectangle{
+        width:31px;height:18px;x:parent.width - 43px;border-radius:9px;
+        background:root.checked?#f1f1f1:#3b3b3b;
+        Rectangle{
+            width:12px;height:12px;border-radius:6px;x:root.checked?16px:3px;
+            background:root.checked?#080808:#c1c1c1;
+            animate x{duration:Theme.speed;}
+        }
+    }
+}
+
+export component SectionTitle inherits Rectangle {
+    in property<string> title;
+    in property<image> icon;
+    height:25px;
+    if root.icon.width>0:Pic{x:1px;source:root.icon;width:16px;height:16px;tint:#ebebeb;}
+    Label{x:root.icon.width>0?23px:3px;width:parent.width - self.x;text:root.title;font-size:14px;font-weight:600;}
+}

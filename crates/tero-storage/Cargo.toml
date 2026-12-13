@@ -1,0 +1,17 @@
+[package]
+name="tero-storage"
+version.workspace=true
+edition.workspace=true
+license.workspace=true
+
+[dependencies]
+anyhow.workspace=true
+serde.workspace=true
+serde_json.workspace=true
+tokio.workspace=true
+tero-core={path="../tero-core"}
+rusqlite = {version="0.41",features=["bundled"]}
+windows-sys = { version="0.61",features=["Win32_Security_Cryptography","Win32_System_Memory"] }
+argon2="0.5"
+chacha20poly1305="0.10"
+zeroize="1"

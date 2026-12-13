@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#030405" />
+    <meta
+      name="description"
+      content="An open-source SSH client for Windows. See screenshots of Tero’s split terminals, SFTP and Lua profiles."
+    />
+    <title>Tero — Open-source SSH client</title>
+    <link rel="icon" href="data:," />
+    <link rel="preload" href="./space/flight.webp" media="(min-aspect-ratio: 1/1)" as="image" />
+    <link
+      rel="preload"
+      href="./space/flight-portrait.webp"
+      media="(max-aspect-ratio: 1/1)"
+      as="image"
+    />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="space" aria-hidden="true">
+      <picture
+        ><source media="(max-aspect-ratio: 1/1)" srcset="./space/flight-portrait.webp" />
+        <img src="./space/flight.webp" alt="" fetchpriority="high" /></picture
+      ><canvas></canvas>
+    </div>
+    <header>
+      <a class="brand" href="#home" aria-label="Tero">Tero</a>
+      <nav>
+        <button id="features" aria-expanded="false" aria-controls="jump">
+          <span data-en="Features" data-ru="Возможности"></span>
+          <svg width="12" height="8" viewBox="0 0 12 8"><path d="m1 1 5 5 5-5" /></svg>
+        </button>
+        <div id="jump" hidden></div>
+        <button id="lang" aria-label="Русский">EN</button>
+        <button class="pill download">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" stroke="none">
+            <path d="M0 0h7.4v7.4H0zm8.6 0H16v7.4H8.6zM0 8.6h7.4V16H0zm8.6 0H16V16H8.6z" /></svg
+          ><span data-en="Download" data-ru="Скачать"></span>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <section id="home">
+        <div class="opening"><h1>Tero</h1></div>
+        <a href="#intro" class="scroll"
+          ><span data-en="Scroll to explore" data-ru="Листайте вниз"></span>
+          <svg width="18" height="32" viewBox="0 0 18 32"><path d="M9 1v28M2 22l7 7 7-7" /></svg>
+        </a>
+      </section>
+      <section id="intro">
+        <div class="scene">
+          <h2
+            data-en="SSH and SFTP for Windows"
+            data-ru="SSH и SFTP для Windows"
+          ></h2>
+          <a class="outline" href="#servers" data-en="Explore Tero" data-ru="Посмотреть Tero"></a>
+        </div>
+      </section>
+      <section id="get">
+        <div class="scene">
+          <h2 data-en="Get Tero" data-ru="Скачать Tero"></h2>
+          <button class="pill download">
+            <img src="./app/download.svg" alt="" width="20" />Windows x64
+          </button>
+          <a class="source" href="https://github.com/sber1337/tero"
+             data-en="View source on GitHub" data-ru="Исходный код на GitHub"></a>
+          <button class="credits" data-en="License & credits" data-ru="Лицензия и авторы"></button>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <button id="sound" aria-pressed="false">
+        <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span
+        ><span id="soundLabel"></span>
+      </button>
+      <button id="expand">
+        <svg width="21" height="21" viewBox="0 0 24 24">
+          <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+        </svg>
+      </button>
+    </footer>
+    <dialog>
+      <button class="dismiss" aria-label="Close">×</button>
+      <div id="modal"></div>
+    </dialog>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,260 @@
+import {Btn, Bus, Theme, Phase} from "../foundations/base.slint";
+import {Artwork} from "../components/motion.slint";
+import {ScrollView} from "std-widgets.slint";
+
+component Fingerprint inherits VerticalLayout {
+    in property<string> caption;
+    in property<string> value;
+    spacing: 3px;
+    if root.caption != "": Text {
+        text: root.caption;
+        wrap: word-wrap;
+        horizontal-alignment: center;
+        font-size: 13px;
+        color: Theme.hint;
+    }
+    Text {
+        text: root.value;
+        font-family: "Cascadia Mono";
+        font-size: 13px;
+        color: Theme.ink;
+        wrap: char-wrap;
+        horizontal-alignment: center;
+    }
+}
+
+component Progress inherits Rectangle {
+    in property<int> step;
+    accessible-role: progress-indicator;
+    accessible-value: step;
+    accessible-value-minimum: 1;
+    accessible-value-maximum: 4;
+    HorizontalLayout {
+        width: min(226px, parent.width);
+        height: 3px;
+        spacing: 5px;
+        for i in 4: Rectangle {
+            border-radius: 1.5px;
+            clip: true;
+            background: i + 1 < root.step ? Theme.green : i + 1 == root.step ?
+                        (Theme.motion ? #553f23 : Theme.amber) : #242424;
+            animate background { duration: Theme.speed; easing: ease-out; }
+            if i + 1 == root.step && Theme.motion: Rectangle {
+                width: parent.width * 0.62;
+                x: mod(animation-tick(), 1200ms) / 1200ms * (parent.width + self.width) - self.width;
+                border-radius: 1.5px;
+                background: Theme.amber;
+            }
+        }
+    }
+}
+
+export component Connection inherits Rectangle {
+    in property<Phase> phase;
+    in property<string> id;
+    private property<int> stage: phase.code;
+    private property<bool> busy: stage >= 1 && stage <= 4;
+    private property<bool> trust: stage == 5;
+    private property<bool> failed: stage == 6;
+    private property<bool> changed: stage == 7;
+    private property<bool> ended: stage == 8;
+    private property<bool> narrow: self.width < 380px;
+    private property<bool> short: self.height < 270px;
+    private property<bool> show-art: busy ? self.height >= 140px
+        : !short && (!changed || !narrow || self.height >= 420px);
+    private property<bool> can-trust: trust && phase.fingerprint != "";
+    private property<bool> can-replace: changed && phase.previous != "" && phase.fingerprint != "";
+    private property<bool> has-secondary: can-trust || can-replace || failed || ended;
+    private property<bool> stacked: has-secondary && self.width < (failed ? 280px : 175px);
+    private property<length> button-height: short ? 32px : 36px;
+    private property<length> action-gap: short ? 5px : 8px;
+    private property<length> margin: short ? 8px : 14px;
+
+    // A phase may finish before the transition ends. Actions always follow
+    // the current phase, including when a second hop asks for its own key.
+    private property<bool> settled;
+    changed phase => {
+        root.settled = false;
+        viewport.content-y = 0px;
+    }
+    Timer {
+        interval: 10ms;
+        running: !root.settled && Theme.motion;
+        triggered => { root.settled = true; }
+    }
+
+    background: #020202;
+    TouchArea {}
+    FocusScope {
+        forward-focus: dismiss;
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                Bus.act("close", root.id);
+                return accept;
+            }
+            if event.text == Key.DownArrow || event.text == Key.UpArrow {
+                viewport.content-y = clamp(viewport.content-y + (event.text == Key.DownArrow ? -40px : 40px),
+                                           viewport.visible-height - viewport.content-height, 0px);
+                return accept;
+            }
+            return reject;
+        }
+        viewport := ScrollView {
+            content-width: self.visible-width;
+            content-height: max(self.visible-height, stack.preferred-height + root.margin * 2);
+            stack := VerticalLayout {
+                x: (viewport.visible-width - self.width) / 2;
+                y: max(root.margin, (viewport.visible-height - self.height) / 2);
+                width: max(1px, min(456px, viewport.visible-width - (root.width < 175px ? 12px : 24px)));
+                height: self.preferred-height;
+                spacing: root.short ? 7px : root.trust || root.changed ? 9px : 15px;
+                VerticalLayout {
+                    spacing: root.short ? 5px : 8px;
+                    opacity: root.settled || !Theme.motion ? 1 : 0.55;
+                    animate opacity { duration: root.settled ? Theme.speed : 0ms; easing: ease-out; }
+                    if root.show-art: Rectangle {
+                        height: root.short ? 42px : root.trust || root.changed ? 62px : 92px;
+                        Artwork {
+                            width: min(248px, parent.width);
+                            height: parent.height;
+                            scene: root.failed || root.changed ? "alert"
+                                : root.trust || root.stage == 2 || root.stage == 3 ? "key"
+                                : root.ended || root.stage == 4 ? "terminal" : "servers";
+                        }
+                    }
+                    Text {
+                        width: stack.width;
+                        text: root.phase.title;
+                        font-size: root.width < 175px ? 15px : 18px;
+                        font-weight: 600;
+                        wrap: word-wrap;
+                        horizontal-alignment: center;
+                        color: Theme.ink;
+                    }
+                    if root.phase.info != "": Text {
+                        width: stack.width;
+                        text: root.phase.info;
+                        wrap: (root.trust || root.changed) && root.width < 175px ? char-wrap : word-wrap;
+                        font-size: 14px;
+                        color: Theme.hint;
+                        horizontal-alignment: center;
+                    }
+                }
+                if root.busy: Progress { height: 9px; step: root.stage; }
+
+                if root.trust || root.changed: VerticalLayout {
+                    spacing: root.short ? 6px : 10px;
+                    Text {
+                        width: stack.width;
+                        text: root.changed ?
+                              Theme.t("Подключение остановлено. Сверьте новый отпечаток с администратором.",
+                                      "Connection stopped. Verify the new fingerprint with your administrator.")
+                            : Theme.t("Сверьте отпечаток ключа с администратором.",
+                                      "Verify the host key fingerprint with your administrator.");
+                        wrap: word-wrap;
+                        font-size: 14px;
+                        color: Theme.ink;
+                        horizontal-alignment: center;
+                    }
+                    Rectangle {
+                        height: fingerprints.preferred-height;
+                        background: Theme.panel;
+                        border-width: 1px;
+                        border-color: Theme.edge;
+                        border-radius: 12px;
+                        fingerprints := VerticalLayout {
+                            padding: root.short || root.width < 175px ? 6px : 12px;
+                            spacing: root.short ? 5px : 9px;
+                            if root.changed: Fingerprint {
+                                caption: root.width < 230px ? Theme.t("Сохранённый", "Saved")
+                                    : Theme.t("Сохранённый отпечаток", "Saved fingerprint");
+                                value: root.phase.previous;
+                            }
+                            if root.changed: Rectangle { height: 1px; background: Theme.edge; }
+                            Fingerprint {
+                                caption: !root.changed ? "" : root.width < 230px ? Theme.t("Новый", "New")
+                                    : Theme.t("Новый отпечаток", "New fingerprint");
+                                value: root.phase.fingerprint;
+                            }
+                        }
+                    }
+                    if root.changed: Text {
+                        width: stack.width;
+                        text: Theme.t("Новый ключ сохранится для всех профилей с этим адресом и портом.",
+                                      "The new key will be saved for all profiles with this address and port.");
+                        wrap: word-wrap;
+                        font-size: 13px;
+                        color: Theme.hint;
+                        horizontal-alignment: center;
+                    }
+                }
+
+                actions := Rectangle {
+                    height: !root.stacked ? root.button-height : root.failed
+                        ? root.button-height * 3 + root.action-gap * 2
+                        : root.button-height * 2 + root.action-gap;
+                    private property<length> span: min(self.width, root.stacked ? 230px
+                        : !root.has-secondary ? 112px : root.failed ? 382px : root.changed ? 350px
+                        : root.trust ? 304px : 260px);
+                    private property<length> inset: (self.width - span) / 2;
+                    private property<length> primary: root.stacked ? span : root.failed ?
+                        span - dismiss.width - self.edit-width - root.action-gap * 2
+                        : span - dismiss.width - root.action-gap;
+                    private property<length> edit-width: root.stacked ? span : min(114px, span * 0.31);
+                    dismiss := Btn {
+                        x: actions.inset;
+                        y: 0px;
+                        height: root.button-height;
+                        width: root.stacked || !root.has-secondary ? actions.span : min(112px, max(65px, stack.width * 0.27));
+                        soft: true;
+                        title: root.busy || root.trust ? Theme.t("Отмена", "Cancel") : Theme.t("Закрыть", "Close");
+                        text-size: root.narrow ? 13px : 14px;
+                        clicked => { Bus.act("close", root.id); }
+                    }
+                    if root.can-trust: Btn {
+                        x: parent.width - actions.inset - self.width;
+                        y: parent.height - self.height;
+                        height: root.button-height;
+                        width: actions.primary;
+                        light: true;
+                        text-size: root.narrow ? 13px : 14px;
+                        title: self.width < 150px ? Theme.t("Доверять", "Trust") : Theme.t("Доверять ключу", "Trust key");
+                        clicked => { Bus.act("approve-key", root.id); }
+                    }
+                    if root.can-replace: Btn {
+                        x: parent.width - actions.inset - self.width;
+                        y: parent.height - self.height;
+                        height: root.button-height;
+                        width: actions.primary;
+                        light: true;
+                        text-size: root.narrow ? 13px : 14px;
+                        title: self.width < 135px ? Theme.t("Заменить", "Replace")
+                            : self.width < 214px ? Theme.t("Заменить ключ", "Replace key")
+                            : Theme.t("Заменить и подключиться", "Replace and connect");
+                        clicked => { Bus.act("accept-changed-key", root.id); }
+                    }
+                    if root.failed: Btn {
+                        x: root.stacked ? actions.inset : dismiss.x + dismiss.width + root.action-gap;
+                        y: root.stacked ? root.button-height + root.action-gap : 0px;
+                        height: root.button-height;
+                        width: actions.edit-width;
+                        soft: true;
+                        text-size: root.narrow ? 13px : 14px;
+                        title: Theme.t("Изменить", "Edit");
+                        clicked => { Bus.act("edit-session", root.id); }
+                    }
+                    if root.failed || root.ended: Btn {
+                        x: parent.width - actions.inset - self.width;
+                        y: parent.height - self.height;
+                        height: root.button-height;
+                        width: actions.primary;
+                        light: true;
+                        text-size: root.narrow ? 13px : 14px;
+                        title: root.ended && self.width > 125px ? Theme.t("Подключиться", "Reconnect") : Theme.t("Повторить", "Try again");
+                        clicked => { Bus.act("retry", root.id); }
+                    }
+                }
+            }
+        }
+    }
+}

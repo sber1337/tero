@@ -1,0 +1,301 @@
+import {Sidebar} from "components/sidebar.slint";
+import {Presentation,StatusIcon,Folder,Theme,Label,Btn,Pic,Item,Field,Run,Phase,Bus} from "foundations/base.slint";
+import {CatalogView} from "screens/catalog.slint";
+import {LayoutUi,LayoutBox,LayoutPreview,Studio,Tile,Divider} from "foundations/base.slint";
+import {LuaUi,LuaEditor,MiniPane} from "dialogs/lua.slint";
+import {PromptUi,PromptEditor} from "dialogs/prompt.slint";
+import {StylePanel} from "dialogs/style.slint";
+import {Members} from "dialogs/members.slint";
+import {Palette} from "dialogs/palette.slint";
+import {Picker} from "dialogs/picker.slint";
+import {Sheet} from "dialogs/sheet.slint";
+import {Controls,Drag,Edges} from "components/chrome.slint";
+import {Files} from "screens/files.slint";
+import {Pane} from "screens/pane.slint";
+import {ListView,ScrollView} from "std-widgets.slint";
+import {WorkspaceTabs} from "components/tabs.slint";
+import {Draft,Preferences} from "screens/preferences.slint";
+import {McpScreen,Mcp,GuideBlock} from "screens/mcp.slint";
+export {Presentation,Folder,LayoutUi,LayoutBox,LayoutPreview,LuaUi,MiniPane,PromptUi,Theme,Bus,Item,Field,Run,Phase,Draft,Mcp,GuideBlock,Studio,Tile,Divider}
+enum SidebarMode { adaptive, expanded, collapsed }
+export component App inherits Window{
+ no-frame:true;title:"Tero";icon:@image-url("../assets/icons/tero-app.svg");
+ preferred-width:1160px;preferred-height:740px;min-width:640px;min-height:480px;
+ background:#020202;default-font-family:Theme.typeface;default-font-size:14px;
+ private property<int> find-local;
+ in-out property<string> local-search;
+ in-out property<string> remote-search;
+ in property<[Item]> hosts;
+ in property<[Folder]> folders;
+ in property<bool> flat;
+ in property<Item> overview;
+ in property<int> host-index;
+ in property<[Item]> results;
+ in property<bool> only-live;
+ in property<bool> sorted;
+ in-out property<bool> inspect:root.width>=820px;
+ in property<[Item]> nav;
+ in property<[Item]> plugin-pins;
+ in property<[Item]> tabs;
+ in property<string> category;
+ in property<string> caption;
+ in property<int> count;
+ in property<int> members-count;
+ private property<bool> selecting:purpose=="group"||purpose=="members";
+ in property<bool> masked;
+ in property<string> chosen;
+ private property<SidebarMode> sidebar-mode:SidebarMode.adaptive;
+ in-out property<bool> dense;
+ in-out property<string> query;
+ in property<string> dialog;
+ in property<string> picker;
+ in property<int> index;
+ in property<[Item]> choices;
+ in property<string> purpose;
+ in property<string> message;
+ in property<string> primary;
+ in property<string> problem;
+ in property<[Field]> fields;
+ in property<bool> warning;
+ // One placement policy for the generic sheet. Actions that need an explicit
+ // decision stay centered, even when they originate in a menu or inspector.
+ out property<Presentation> presentation:window-for(purpose,warning);
+ pure function window-for(action:string,confirmation:bool)->Presentation {
+   if action=="agent-confirm"||action=="plugin-edit"||action=="result"||action=="fs-save"
+       ||action=="desk-view"||action=="desk-all"||action=="desk-capture" {return Presentation.wide;}
+   if confirmation {return Presentation.modal;}
+   if action=="menu"||action=="quick"||action=="sessions"||action=="tabs"||action=="fs-info" {return Presentation.menu;}
+   if action=="new"||action=="edit"||action=="route"||action=="proxy"||action=="snippet"
+       ||action=="repo"||action=="recipe"||action=="import"||action=="services"||action=="overview"
+       ||action=="agent-add"||action=="agent-edit"||action=="agent-settings" {return Presentation.inspector;}
+   return Presentation.modal;
+ }
+ in property<string> toast;
+ in property<bool> browser;
+ in property<[Item]> drives;
+ in property<[Item]> local-crumbs;
+ in property<[Item]> remote-crumbs;
+ in property<bool> local-back;
+ in property<bool> local-next;
+ in property<bool> remote-back;
+ in property<bool> remote-next;
+ in property<bool> local-busy;
+ in property<bool> remote-busy;
+ in property<string> local-path;
+ in property<string> remote-path;
+ in property<string> progress;
+ in property<[Item]> local-files;
+ in property<[Item]> remote-files;
+ in property<int> local-picked;
+ in property<int> remote-picked;
+ in property<string> tab;
+ in property<[Tile]> tiles;
+ in property<[Divider]> dividers;
+ out property<[Run]> left-runs:tiles[0].runs;
+ out property<Phase> left-phase:tiles[0].phase;
+ out property<bool> left-live:tiles[0].online;
+ in property<Phase> focus-phase;
+ in property<string> focused;
+ in property<int> session-count;
+ out property<string> active-tab:mcp-active?"agents":lua-active?"lua":prefs-active?"resume-prefs":browser?"sftp":focused;
+ in property<string> page;
+ in property<bool> lua-active;
+ in property<bool> prefs-active;
+ in property<[Field]> tasks;
+ in property<bool> mcp-open;
+ in property<bool> mcp-active;
+ private property<bool> session:tab!=""&&!prefs-active&&!browser&&!lua-active&&!mcp-active;
+ private property<bool> catalog:!session&&!prefs-active&&!browser&&!lua-active&&!mcp-active;
+ in property<string> mono;
+ in property<int> pt:15;
+ in property<int> spacing:4;
+ in property<int> section;
+ private property<bool> docked:dialog!=""&&presentation==Presentation.inspector;
+ private property<bool> searching:purpose=="palette"||purpose=="sftp-hosts";
+ private property<length> panel-width:clamp(root.width * 0.30,340px,380px);
+ private property<length> panel-top:root.top;
+ private property<length> reserved:docked&&root.width - sidebar - panel-width>=460px?panel-width:0px;
+ out property<bool> sidebar-collapsed:sidebar-mode==SidebarMode.collapsed
+     || (sidebar-mode==SidebarMode.adaptive && root.width<940px);
+ public function toggle-sidebar(){
+   root.sidebar-mode=root.sidebar-collapsed?SidebarMode.expanded:SidebarMode.collapsed;
+ }
+ out property<int> surface-w:floor((root.width - root.sidebar)/1px);
+ out property<int> surface-h:floor((root.height - root.top)/1px);
+ out property<float> cell-w:cw/1px;
+ out property<float> cell-h:lh/1px;
+ // Measure an integral run to avoid cumulative rounding errors at fractional DPI.
+ measure:=Text{visible:false;font-family:root.mono;font-size:root.pt*1px;text:"00000000000000000000000000000000";}
+ private property<length> cw:max(3px,measure.preferred-width/32);
+ private property<length> lh:max((pt + spacing)*1px,measure.preferred-height);
+ private property<length> sidebar:session||browser?0px:sidebar-collapsed?60px:Theme.sidebar-width>0px?min(root.width * 0.39,Theme.sidebar-width):clamp(root.width * 0.163,210px,265px);
+ private property<length> top:52px;
+ public function take-focus(){ if(root.session&&!root.mcp-active&&root.dialog==""){terminal-keys.focus();}else{shortcuts.focus();} }
+ changed query=>{Bus.act("search",query);}
+ forward-focus:shortcuts;
+ shortcuts:=FocusScope{
+  key-pressed(e)=>{
+   if e.text==Key.Escape&&root.dialog==""&&root.mcp-active&&Mcp.section=="docs"&&Mcp.document!=""{Mcp.document="";return accept;}
+   if e.text==Key.Escape {Bus.act(root.browser&&!root.mcp-active&&root.dialog==""?"fs-exit":"cancel","");return accept;}
+   if root.dialog==""&&e.modifiers.control&&e.modifiers.shift&&(e.text=="M"||e.text=="m"||e.text=="Ь"||e.text=="ь"){Bus.act("agents","");return accept;}
+   if root.mcp-active&&root.dialog==""{
+     if e.modifiers.control&&(e.text=="w"||e.text=="ц"){Bus.act("agent-close","");return accept;}
+     if e.modifiers.control&&(e.text=="n"||e.text=="т"){Bus.act("agent-add","");return accept;}
+   }
+   if e.modifiers.control&&e.modifiers.shift&&root.dialog==""{
+    if e.text=="T"||e.text=="t"||e.text=="Е"||e.text=="е"{Bus.act("desk","");return accept;}
+    if e.text=="Y"||e.text=="y"||e.text=="Н"||e.text=="н"{Bus.act("graphics","");return accept;}
+   }
+   if root.purpose=="style"&&root.dialog!=""&&e.modifiers.control&&e.modifiers.shift&&(e.text=="R"||e.text=="r"||e.text=="к"||e.text=="К"){Bus.act("style-reload","");return accept;}
+   if e.modifiers.control&&e.modifiers.shift&&(root.dialog==""||root.purpose=="style")&&(e.text=="l"||e.text=="L"||e.text=="д"||e.text=="Д"){Bus.act("lua","");return accept;}
+   if root.dialog!=""{return reject;}
+   if e.modifiers.control&&e.modifiers.shift&&(e.text=="R"||e.text=="r"||e.text=="к"||e.text=="К"){Bus.act("style-reload","");return accept;}
+   if e.modifiers.control&&(e.text=="k"||e.text=="K"){Bus.act("palette","");return accept;}
+   if root.session&&e.modifiers.control&&e.modifiers.shift&&(e.text=="d"||e.text=="D"){Bus.act("split-default",root.focused);return accept;}
+   if e.modifiers.control&&e.modifiers.shift&&(e.text=="W"||e.text=="w")&&root.session{Bus.act("close",root.focused);return accept;}
+   if e.modifiers.control&&(e.text==Key.Tab||e.text==Key.Backtab){Bus.act("cycle",e.modifiers.shift||e.text==Key.Backtab?"prev":"next");return accept;}
+   if e.modifiers.control&&e.text==","{Bus.act("settings","");return accept;}
+   if root.browser&&e.modifiers.control&&(e.text=="f"||e.text=="F"||e.text=="а"||e.text=="А"){root.find-local+=1;return accept;}
+   if root.sidebar>0px&&e.modifiers.control&&!e.modifiers.alt&&!e.modifiers.shift&&(e.text=="b"||e.text=="B"||e.text=="и"||e.text=="И"){root.toggle-sidebar();return accept;}
+   if root.browser||root.mcp-active{return reject;}
+   if root.lua-active{
+    if e.modifiers.control&&(e.text=="s"||e.text=="ы"){Bus.act("lua-save","");return accept;}
+    if e.modifiers.control&&(e.text=="w"||e.text=="ц"){Bus.act("lua-close","");return accept;}
+    return reject;
+   }
+   if root.prefs-active{
+    if e.modifiers.control&&e.text=="s"{Bus.act("save-prefs","");return accept;}
+    if e.modifiers.control&&e.text=="w"{Bus.act("close-prefs","");return accept;}
+    return reject;
+   }
+   if !root.session&&(e.text==Key.UpArrow||e.text==Key.DownArrow||e.text==Key.LeftArrow||e.text==Key.RightArrow){
+    Bus.act(e.text==Key.UpArrow||e.text==Key.LeftArrow?"prev-host":"next-host",e.text==Key.UpArrow||e.text==Key.DownArrow?"row":"");return accept;
+   }
+   if (e.modifiers.control||e.modifiers.alt)&&e.text=="n"{Bus.act("new","");return accept;}
+   if e.text==Key.Return && root.chosen!=""{Bus.act("connect",root.chosen);return accept;}
+   return reject;
+  }
+ WorkspaceTabs{y:0px;height:root.top;tabs:root.tabs;active:root.active-tab;session:root.session;browser:root.browser;inspect:root.inspect;toggle-inspect=>{root.inspect=!root.inspect;}
+  paired:root.session&&root.tiles.length==2?(root.tiles[0].id==root.focused?root.tiles[1].id:root.tiles[0].id):"";
+  lua:root.lua-active;mcp:root.mcp-active;prefs:root.prefs-active;rail:root.sidebar;collapse=>{root.toggle-sidebar();}}
+
+ Sidebar{visible:root.sidebar>0px;x:0px;y:root.top;height:root.height - root.top;width:max(60px,root.sidebar);
+  nav:root.nav;pins:root.plugin-pins;dense:root.dense;sessions:root.session-count;
+  current:root.catalog?root.category:root.lua-active?"lua":root.mcp-active?"agents":root.prefs-active?(root.page=="keys"?"keys":"settings"):"";
+ }
+ if root.catalog:CatalogView{x:root.sidebar;y:root.top;height:root.height - root.top;width:parent.width - root.reserved - self.x;
+  flat:root.flat;folders:root.folders;host-index:root.host-index;hosts:root.hosts;nav:root.nav;caption:root.caption;category:root.category;dense:root.dense;masked:root.masked;inspect:root.inspect;overview:root.overview;sorted:root.sorted;only-live:root.only-live;}
+
+ terminal-keys:=FocusScope{
+  enabled:root.session&&!root.mcp-active&&root.dialog=="";
+  key-pressed(e)=>{
+   if e.modifiers.control&&(e.text==Key.Tab||e.text==Key.Backtab||e.text==","||(e.modifiers.shift&&(e.text=="W"||e.text=="w"))){return reject;}
+   if e.modifiers.control&&e.modifiers.alt&&!e.modifiers.shift&&(e.text==Key.RightArrow||e.text==Key.LeftArrow||e.text==Key.UpArrow||e.text==Key.DownArrow){
+     Bus.act("tile-size",e.text==Key.RightArrow?"right":e.text==Key.LeftArrow?"left":e.text==Key.UpArrow?"up":"down");return accept;
+   }
+   if e.modifiers.control&&e.modifiers.shift{
+    if e.text=="m"||e.text=="M"||e.text=="ь"||e.text=="Ь"{Bus.act("agents","");return accept;}
+    if e.text=="T"||e.text=="t"||e.text=="Е"||e.text=="е"{Bus.act("desk","");return accept;}
+    if e.text=="Y"||e.text=="y"||e.text=="Н"||e.text=="н"{Bus.act("graphics","");return accept;}
+    if e.text=="l"||e.text=="L"||e.text=="д"||e.text=="Д"{Bus.act("lua","");return accept;}
+    if e.text=="x"||e.text=="X"||e.text=="ч"||e.text=="Ч"{Bus.act("tile-rotate","");return accept;}
+    if e.text=="g"||e.text=="G"||e.text=="п"||e.text=="П"{Bus.act("tile-balance","");return accept;}
+    if e.text=="d"||e.text=="D"||e.text=="в"||e.text=="В"{Bus.act("split-default",root.focused);return accept;}
+    if e.text=="e"||e.text=="E"||e.text=="у"||e.text=="У"{Bus.act("split-y",root.focused);return accept;}
+    if e.text==Key.Return{Bus.act("tile-max","");return accept;}
+    if e.text=="o"||e.text=="O"||e.text=="щ"||e.text=="Щ"{Bus.act("tile-focus","");return accept;}
+    if e.text=="p"||e.text=="P"||e.text=="з"||e.text=="З"{Bus.act("prompt","");return accept;}
+    if e.text==Key.RightArrow||e.text==Key.LeftArrow||e.text==Key.UpArrow||e.text==Key.DownArrow{
+     Bus.act(e.modifiers.alt?"tile-swap":"tile-focus",e.text==Key.RightArrow?"right":e.text==Key.LeftArrow?"left":e.text==Key.UpArrow?"up":"down");return accept;
+    }
+   }
+   if e.modifiers.control&&e.modifiers.shift&&(e.text=="R"||e.text=="r"||e.text=="к"||e.text=="К"||e.text=="K"||e.text=="k"){Bus.act(e.text=="K"||e.text=="k"?"palette":"style-reload","");return accept;}
+   if e.modifiers.control&&(e.text=="="||e.text=="+"||e.text=="-"||e.text=="0"){Bus.act("zoom",e.text=="0"?"0":e.text=="-"?"-":"+");return accept;}
+   if root.focus-phase.code!=0{
+    if e.text==Key.Tab||e.text==Key.Backtab{return reject;}
+    if e.text==Key.Escape{Bus.act("close",root.focused);return accept;}
+    if e.text==Key.Return&&(root.focus-phase.code==6||root.focus-phase.code==8){Bus.act("retry",root.focused);}
+    return accept;
+   }
+   if(e.modifiers.control&&e.modifiers.shift&&(e.text=="C"||e.text=="c")){Bus.act("copy",root.focused);return accept;}
+   if(e.modifiers.control&&e.modifiers.shift&&(e.text=="V"||e.text=="v")){Bus.act("paste",root.focused);return accept;}
+   if(e.modifiers.control&&e.modifiers.shift&&(e.text=="F"||e.text=="f")){Bus.act("find",root.focused);return accept;}
+   Bus.input(root.focused,(e.modifiers.control?1:0)+(e.modifiers.alt?2:0)+(e.modifiers.shift?4:0),e.text);
+   return accept;
+  }
+ }
+ for tile in root.tiles:Pane{
+    visible:root.session;
+    x:root.sidebar + tile.x*1px;y:root.top + tile.y*1px;width:max(1,tile.w)*1px;height:max(1,tile.h)*1px;
+    vnc:tile.vnc;picture:tile.picture;phase:tile.phase;runs:tile.runs;id:tile.id;selected:root.focused==tile.id;context:tile.context;online:tile.online;
+    logo:tile.logo;font:root.mono;size:root.pt*1px;cell:root.cw;line:root.lh;
+ }
+ for bar[i] in root.dividers:Rectangle {
+    visible:root.session;
+    x:root.sidebar + (bar.x + (bar.stacked?0:bar.cut))*1px;y:root.top + (bar.y + (bar.stacked?bar.cut:0))*1px;
+    width:(bar.stacked?bar.w:bar.gap)*1px;height:(bar.stacked?bar.gap:bar.h)*1px;
+    background:drag.has-hover||drag.pressed?#373737:Theme.field;
+    animate background{duration:Theme.feedback;}
+    Rectangle{width:bar.stacked?28px:2px;height:bar.stacked?2px:28px;background:drag.has-hover?Studio.focus-color:#3b3b3b;border-radius:1px;}
+    drag:=TouchArea{
+      mouse-cursor:bar.stacked?row-resize:col-resize;
+      moved=>{if self.pressed{Bus.divide(i,(bar.cut + (bar.stacked?self.mouse-y:self.mouse-x)/1px - bar.gap/2)/max(1,(bar.stacked?bar.h:bar.w) - bar.gap));}}
+      double-clicked=>{Bus.divide(i,0.5);}
+    }
+ }
+ if root.browser:Rectangle{x:root.sidebar;width:parent.width - self.x;y:root.top;height:root.height - root.top;background:Theme.canvas;
+  TouchArea{}
+  Btn{x:14px;y:7px;width:34px;height:32px;icon:@image-url("../assets/icons/back.svg");tip:Theme.t("В терминал","Back to terminal");clicked=>{Bus.act("fs-exit","");}}
+  Label{x:55px;y:7px;height:32px;text:"SFTP";font-size:16px;font-weight:600;}
+  Label{x:120px;y:7px;height:32px;width:parent.width - 255px;text:root.progress;}
+  if root.progress!="":Btn{x:parent.width - 128px;y:7px;width:110px;height:32px;soft:true;title:Theme.t("Отмена","Cancel");clicked=>{Bus.act("fs-cancel","");}}
+  Files{find-request:root.find-local;query<=>root.local-search;x:14px;y:48px;width:parent.width / 2 - 20px;height:parent.height - 62px;picked:root.local-picked;entries:root.local-files;path:root.local-path;drives:root.drives;crumbs:root.local-crumbs;back:root.local-back;next:root.local-next;busy:root.local-busy;}
+  Files{query<=>root.remote-search;x:parent.width / 2 + 6px;y:48px;width:parent.width / 2 - 20px;height:parent.height - 62px;picked:root.remote-picked;entries:root.remote-files;path:root.remote-path;remote:true;crumbs:root.remote-crumbs;back:root.remote-back;next:root.remote-next;busy:root.remote-busy;}
+ }
+ Controls{x:root.width - (root.tabs.length>0||root.browser?132px:134px);y:6px;}
+ if root.prefs-active:Preferences{
+    x:root.sidebar;width:parent.width - self.x;y:root.top;height:root.height - root.top;
+    page:root.page;tasks:root.tasks;reserved:self.width - root.reserved>=640px?root.reserved:0px;
+ }
+ if LuaUi.resume:LuaEditor{
+    visible:root.lua-active;
+    editing:root.lua-active&&root.dialog=="";
+    x:root.sidebar;width:parent.width - self.x;y:root.top;height:root.height - root.top;
+    live:LuaUi.connected;issue:LuaUi.error;
+ }
+ if root.mcp-open:McpScreen{
+    visible:root.mcp-active;
+    x:root.sidebar;width:parent.width - self.x;y:root.top;height:root.height - root.top;
+ }
+ if root.docked:TouchArea{x:0px;y:0px;width:root.width - 138px;height:root.panel-top;clicked=>{Bus.act("cancel","");}}
+ if dialog!=""&&root.searching:Palette{heading:root.dialog;items:root.results;}
+ if dialog!=""&&root.purpose=="style":StylePanel{font:root.mono;size:root.pt;live:root.session;issue:root.problem;}
+ if dialog!=""&&root.selecting:Members{heading:root.dialog;items:root.results;chosen:root.members-count;creating:root.purpose=="group";issue:root.problem;}
+ if dialog!=""&&root.purpose=="prompt":PromptEditor{size:root.pt;font:root.mono;issue:root.problem;}
+ if dialog!=""&&!root.selecting&&!root.searching&&root.purpose!="style"&&root.purpose!="prompt":Sheet{y:root.docked?root.panel-top:0px;height:root.height - self.y;section:root.section;panel-width:root.panel-width;purpose:root.purpose;heading:root.dialog;fields:root.fields;ok:root.primary;message:root.message;warn:root.warning;presentation:root.presentation;problem:root.problem;}
+ if picker!="":Picker{y:root.panel-top;height:root.height - self.y;panel-width:root.panel-width;heading:root.picker;choices:root.choices;}
+ private property<string> tooltip:Theme.tooltip;
+ private property<bool> showing-tip;
+ changed tooltip=>{showing-tip=false;delay.stop();if tooltip!=""{delay.start();}}
+ delay:=Timer{interval:420ms;running:false;triggered=>{self.stop();shortcuts.showing-tip=true;}}
+ if showing-tip&&tooltip!=""&&Studio.peek.id!="":Rectangle{
+   width:242px;height:61px;x:clamp(Studio.peek-x - self.width/2,8px,root.width - self.width - 8px);y:root.top - 1px;
+   background:#111;border-width:1px;border-color:#333;border-radius:11px;
+   StatusIcon{x:12px;y:12px;width:15px;height:15px;phase:Studio.peek.state;}
+   Label{x:34px;y:8px;height:22px;width:131px;text:Studio.peek.title;font-weight:600;}
+   Label{x:164px;y:8px;height:22px;width:66px;text:Studio.peek.ping;color:#aaa;font-size:12px;horizontal-alignment:right;}
+   Label{x:13px;y:30px;width:216px;height:21px;text:Studio.peek.user+"@"+Studio.peek.subtitle;font-family:"Cascadia Mono";font-size:12px;color:#ccc;}
+ }
+ if showing-tip&&tooltip!=""&&Studio.peek.id=="":Rectangle{
+  width:min(270px,tip-label.preferred-width + 20px);height:29px;
+  x:clamp(Theme.tip-x - self.width/2,8px,root.width - self.width - 8px);
+  y:Theme.tip-y>44px?Theme.tip-y - 35px:Theme.tip-y + 42px;
+  border-radius:8px;border-color:#393939;border-width:1px;background:#1a1a1a;
+  tip-label:=Label{width:parent.width - 20px;text:shortcuts.tooltip;font-size:12px;horizontal-alignment:center;}
+ }
+ Edges{}
+ if toast!="":Rectangle{y:parent.height - 68px;width:min(parent.width - 32px,note.preferred-width + 48px);height:46px;background:#111111;border-radius:23px;border-color:#2c2c2c;border-width:1px;
+  note:=Label{text:root.toast;width:parent.width - 32px;horizontal-alignment:center;}
+ }
+ }
+}

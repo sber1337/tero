@@ -1,0 +1,66 @@
+import {Theme,Label,Pic,Item,Bus,Btn} from "../foundations/base.slint";
+import {Artwork} from "../components/motion.slint";
+import {ListView} from "std-widgets.slint";
+
+export component Members inherits Rectangle {
+ in property<string> heading;
+ in property<bool> creating;
+ in property<int> chosen;
+ in property<[Item]> items;
+ in property<string> issue;
+ private property<length> row-height:root.height>640px?54px:48px;
+ private property<length> art:root.creating&&root.height>675px?80px:0px;
+ private property<length> head:66px + art + (creating?70px:0px);
+ private property<length> foot:70px + (issue!=""?32px:0px);
+ private property<length> lines:row-height * clamp(floor((root.height - head - foot - 106px)/row-height),1,clamp(items.length,2,6));
+ background:#0009;
+ init=>{if creating{name.focus();}else{search.focus();}}
+ TouchArea{clicked=>{Bus.act("cancel","");}}
+ FocusScope {
+  key-pressed(e)=>{if e.text==Key.Escape{Bus.act("cancel","");return accept;}return reject;}
+  Rectangle{
+  width:min(490px,parent.width - 24px);height:root.head + root.lines + root.foot + 82px;clip:true;border-radius:18px;background:Theme.panel;border-color:#303030;border-width:1px;
+  TouchArea{}
+  Label{x:22px;y:4px;height:48px;width:parent.width - 76px;text:root.heading;wrap:word-wrap;font-size:18px;font-weight:600;}
+  Btn{x:parent.width - 46px;y:12px;width:34px;height:32px;icon:@image-url("../../assets/icons/close.svg");tip:Theme.t("Закрыть","Close");clicked=>{Bus.act("cancel","");}}
+  Rectangle{height:1px;background:Theme.edge;y:56px;}
+  if root.art>0px:Artwork{y:60px;height:root.art;scene:"folder";}
+  Rectangle{x:22px;y:60px + root.art;width:parent.width - 44px;height:72px;visible:root.creating;
+    Label{x:0px;y:0px;height:22px;text:Theme.t("Название","Name");color:#bbb;font-size:13px;}
+    Rectangle{y:26px;height:37px;border-width:1px;border-color:name.has-focus?Theme.muted:#303030;border-radius:9px;background:#060606;
+      name:=TextInput{x:12px;single-line:true;width:parent.width - 24px;color:Theme.ink;vertical-alignment:center;
+        edited=>{Bus.change(0,self.text);}
+        accepted=>{Bus.act("submit","");}}
+    }
+  }
+  Rectangle{x:22px;width:parent.width - 44px;height:76px;y:root.head;
+    Label{x:0px;y:0px;height:27px;width:parent.width - tally.width - 8px;font-size:13px;text:Theme.t("Серверы из каталога","Catalog servers");color:#bbb;}
+    tally:=Label{x:parent.width - self.width;y:0px;height:27px;width:min(self.preferred-width,parent.width/2);horizontal-alignment:right;font-size:12px;color:Theme.muted;text:Theme.t("Выбрано ","Selected ")+root.chosen;}
+    Rectangle{height:36px;y:32px;border-width:1px;border-color:search.has-focus?#777:#303030;border-radius:9px;background:#080808;
+     Pic{x:11px;width:15px;height:15px;source:@image-url("../../assets/icons/search.svg");}
+    if search.text=="":Label{x:search.x;width:search.width;text:Theme.t("Имя или адрес","Server name or address");color:Theme.hint;font-size:13px;}
+     search:=TextInput{x:37px;width:parent.width - 47px;single-line:true;color:Theme.ink;font-size:13px;vertical-alignment:center;
+      edited=>{list.content-y=0px;Bus.act("members-filter",self.text);}
+      accepted=>{if root.items.length==1{Bus.act("field",root.items[0].id);}}}
+    }
+  }
+  list:=ListView{y:root.head + 76px;height:root.lines;width:parent.width - 30px;
+   for h in root.items:Rectangle{height:root.row-height;border-radius:8px;background:pick.has-hover?#1b1b1b:transparent;
+    Image{x:10px;width:18px;height:18px;source:h.pic;image-fit:contain;}
+    Label{x:41px;y:parent.height/2 - 21px;height:23px;width:parent.width - 89px;text:h.title;font-weight:550;}
+    Label{x:41px;y:parent.height/2 + 1px;height:19px;width:parent.width - 89px;text:h.subtitle;font-size:12px;font-family:"Cascadia Mono";color:Theme.muted;}
+    Rectangle{x:parent.width - 30px;width:16px;height:16px;border-radius:4px;border-width:1px;border-color:h.chosen?#eee:#484848;background:h.chosen?#eee:transparent;
+     if h.chosen:Label{text:"✓";font-size:12px;color:Theme.canvas;horizontal-alignment:center;}}
+    pick:=TouchArea{mouse-cursor:pointer;clicked=>{Bus.act("field",h.id);}}
+   }
+  }
+  if root.items.length==0:Label{y:list.y;height:list.height;text:Theme.t("Нет совпадений","No matches");horizontal-alignment:center;color:#aaa;}
+  if root.issue!="":Text{x:24px;y:parent.height - root.foot;height:32px;width:parent.width - 48px;text:root.issue;color:Theme.red;font-size:13px;wrap:word-wrap;vertical-alignment:center;}
+  Rectangle{y:parent.height - 70px;height:1px;background:Theme.edge;}
+  HorizontalLayout{x:22px;width:parent.width - 44px;height:36px;y:parent.height - 53px;spacing:9px;alignment:end;
+   Btn{width:min(90px,(parent.width - 9px)*0.36);soft:true;title:Theme.t("Отмена","Cancel");clicked=>{Bus.act("cancel","");}}
+   Btn{width:min(164px,(parent.width - 9px)*0.64);light:true;title:root.creating?Theme.t("Создать папку","Create folder"):Theme.t("Сохранить выбор","Save selection");clicked=>{Bus.act("submit","");}}
+  }
+ }
+ }
+}

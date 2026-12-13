@@ -1,0 +1,162 @@
+export enum Presentation { modal, wide, menu, inspector }
+export global Theme {
+ in-out property<bool> ru: true;
+ in-out property<string> tooltip;
+ in-out property<length> tip-x;
+ in-out property<length> tip-y;
+ in-out property<bool> motion: true;
+ in-out property<color> canvas:#050505;
+ in-out property<color> surface:#090909;
+ in-out property<color> panel:#0e0e0e;
+ in-out property<color> field:#070707;
+ in-out property<color> sidebar:#090909;
+ in-out property<color> tabs:#080808;
+ in-out property<color> tab-active:#1b1b1b;
+ in-out property<color> status:#090909;
+ in-out property<color> card:#090909;
+ in-out property<color> muted:#999;
+ in-out property<color> primary:#f3f3f3;
+ in-out property<color> on-primary:#050505;
+ in-out property<length> radius:10px;
+ in-out property<length> tab-radius:9px;
+ in-out property<length> card-radius:14px;
+ in-out property<length> card-width:238px;
+ in-out property<length> tab-width:178px;
+ in-out property<length> sidebar-width:0px;
+ in-out property<string> typeface:"Segoe UI Variable";
+ out property<duration> speed: motion ? 200ms : 0ms;
+ out property<duration> feedback:motion?80ms:0ms;
+ in-out property<color> ink:#f3f3f3;
+ in-out property<color> hint:#b8b8b8;
+ in-out property<color> edge:#1e1e1e;
+ in-out property<color> hover:#1b1b1b;
+ in-out property<color> select:#151515;
+ out property<color> green:#63d69a;
+ out property<color> amber:#efbd69;
+ in-out property<color> lua:#a8b7f9;
+ in-out property<color> folder:#e5c080;
+ out property<color> red:#ff737c;
+ pure public function t(a:string,b:string)->string {return ru ? a : b;}
+}
+export component Label inherits Text {
+ color:Theme.ink;font-size:14px;vertical-alignment:center;overflow:elide;
+}
+export component Pic inherits Image {
+ in property<color> tint:Theme.hint;
+ colorize:tint; width:18px;height:18px;image-fit:contain;
+}
+export component StatusIcon inherits Pic {
+ in property<int> phase;
+ source:phase==0?@image-url("../../assets/icons/state-ok.svg"):phase==8?@image-url("../../assets/icons/state-ended.svg"):phase>=6?@image-url("../../assets/icons/state-error.svg"):phase==5?@image-url("../../assets/icons/key.svg"):@image-url("../../assets/icons/clock.svg");
+ tint:phase==0?Theme.green:phase==8?Theme.hint:phase>=6?Theme.red:Theme.amber;
+}
+export component Btn inherits Rectangle{
+ in property<string> title;
+ in property<string> tip;
+ in property<image> icon;
+ in property<bool> light;
+ in property<bool> active;
+ in property<bool> left;
+ in property<bool> danger;
+ in property<bool> soft;
+ in property<bool> native-color;
+ in property<color> accent:Theme.hint;
+ in property<length> size:18px;
+ in property<length> text-size:14px;
+ in property<length> reserve:0px;
+ callback clicked();
+ callback right-clicked();
+ out property<bool> over:hit.has-hover;
+ min-width:28px;min-height:30px;preferred-height:34px;vertical-stretch:0;
+ accessible-role:button;accessible-label:title==""?tip:title;
+ accessible-action-default=>{clicked();}
+ forward-focus:f;
+ f:=FocusScope{key-pressed(e)=>{if(e.text==Key.Return||e.text==" "){root.clicked();return accept;}return reject;}}
+ Rectangle{
+  private property<length> inset:hit.pressed? 0.75px : 0px;
+  animate inset{duration:hit.pressed?0ms:Theme.feedback;easing:cubic-bezier(0.18,0.8,0.29,1.05);}
+  x:inset;y:inset;width:parent.width - inset * 2;height:parent.height - inset * 2;
+  border-radius:root.light?self.height/2:Theme.radius;
+  background:root.light?(hit.has-hover?Theme.primary.darker(12%):Theme.primary):root.active?Theme.select:hit.has-hover?Theme.hover:root.soft?Theme.select:transparent;
+  border-color:f.has-focus? #858585:transparent;border-width:1px;
+  animate background{duration:Theme.feedback;}
+  HorizontalLayout{
+   padding-left:root.left?14px:0px;spacing:root.title!=""?9px:0px;alignment:root.left?start:center;
+   if root.icon.width>0:Rectangle{width:root.size; if root.native-color:Image{source:root.icon;width:root.size;height:root.size;image-fit:contain;} if !root.native-color:Pic{source:root.icon;width:root.size;height:root.size;tint:root.light?Theme.on-primary:root.danger?Theme.red:root.accent!=Theme.hint?root.accent:hit.has-hover||root.active?Theme.ink:Theme.hint;}}
+   if root.title!="":Label{text:root.title;font-size:root.text-size;font-weight:root.light||root.active?600:450;color:root.light?Theme.on-primary:root.danger?Theme.red:root.left&&!root.active&&!hit.has-hover?Theme.hint:Theme.ink;max-width:max(1px,root.width - root.reserve - (root.icon.width>0?(root.left?47px:34px):14px));}
+  }
+ }
+ hit:=TouchArea{
+  mouse-cursor:pointer;
+  pointer-event(e)=>{
+   if e.button==PointerEventButton.right&&e.kind==PointerEventKind.down{Theme.tooltip="";root.right-clicked();}
+  }
+  changed has-hover=>{
+   if self.has-hover&&root.title==""&&root.tip!=""{
+    Studio.peek.id="";
+    Theme.tip-x=self.absolute-position.x + self.width/2;
+    Theme.tip-y=self.absolute-position.y;
+    Theme.tooltip=root.tip;
+   }else if Theme.tooltip==root.tip{Theme.tooltip="";}
+  }
+  clicked=>{Theme.tooltip="";root.clicked();}
+ }
+}
+export struct Phase { code:int, title:string, info:string, fingerprint:string, previous:string }
+export struct Folder { id:string, title:string, icon:image, tint:color, start:int, count:int }
+export struct Item { tint:color, group:string, user:string, ping:string, auth:string, port:string, cpu:int, ram:int, disk:string, id:string, title:string, subtitle:string, meta:string, detail:string, pic:image, flag:image, country:string, chosen:bool, state:int, mark:bool }
+export struct Field { native:bool, label:string, value:string, hint:string, kind:string, brand:image, section:string }
+export struct Run { mark:int, bar:bool, x:int, y:int, n:int, value:string, fg:color, bg:color, bold:bool, underline:bool }
+export struct Divider {stacked:bool,x:int,y:int,w:int,h:int,cut:int,gap:int}
+export struct LayoutBox {title:string,os:image,active:bool,x:int,y:int,w:int,h:int}
+export struct LayoutPreview {boxes:[LayoutBox]}
+export global LayoutUi {in-out property<[LayoutPreview]> groups;}
+export struct Tile {id:string, vnc:bool,picture:image, x:int, y:int,w:int,h:int,phase:Phase,context:string,logo:image,online:bool,runs:[Run]}
+export global Studio {
+ in-out property<image> wallpaper;
+ in-out property<bool> wall-image;
+ in-out property<float> wall-opacity;
+ in-out property<color> wall-from;
+ in-out property<color> wall-to;
+ in-out property<int> wall-angle;
+ in-out property<string> wall-fit;
+ in-out property<int> columns:1;
+ in-out property<color> focus-color;
+ in-out property<int> count;
+ in-out property<int> template-count;
+ in-out property<bool> show-end;
+ in-out property<int> gap;
+ in-out property<int> layout;
+ in-out property<bool> maximized;
+ in-out property<[Item]> available;
+ in-out property<color> caret:#eee;
+ in-out property<color> bg:#010101;
+ in-out property<color> fg:#eeeeee;
+ in-out property<color> accent;
+ in-out property<color> path;
+ in-out property<int> preset;
+ in-out property<int> cursor;
+ in-out property<string> title;
+ in-out property<string> profile;
+ in-out property<int> padding:10;
+ in-out property<bool> status:true;
+ in-out property<Item> peek;
+ in-out property<length> peek-x;
+ in-out property<int> style-section;
+ in-out property<length> anchor-x;
+ in-out property<length> anchor-y;
+}
+export global Bus{
+ pure callback folder-row([Folder],int,int,int,int)->int;
+ callback act(string,string);
+ callback swap-panes(string,int,int);
+ callback divide(int,float);
+ callback wheel(float);
+ pure callback tab-index([Item],string)->int;
+ callback reorder(string,int);
+ callback select-card(string,int,int);
+ callback change(int,string);
+ callback input(string,int,string);
+ callback pointer(string,int,int,int);
+ callback mouse(string,int,int,int);
+}

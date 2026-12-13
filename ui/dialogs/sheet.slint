@@ -1,0 +1,180 @@
+import {Artwork} from "../components/motion.slint";
+import {Presentation,Btn,Pic,Label,Theme,Field,Bus,Studio,LayoutUi} from "../foundations/base.slint";
+import {ScrollView} from "std-widgets.slint";
+import {Editor,ToggleRow,SectionTitle} from "editor.slint";
+import {HostForm} from "host.slint";
+
+export component Sheet inherits Rectangle {
+    in property<string> purpose;
+    in property<string> heading;
+    in property<string> message;
+    in property<string> ok;
+    in property<bool> warn;
+    in property<[Field]> fields;
+    in property<string> problem;
+    in property<Presentation> presentation;
+    private property<bool> side:presentation==Presentation.inspector;
+    in property<length> panel-width;
+    in property<int> section;
+    private property<bool> graphic:purpose=="gfx-rdp"||purpose=="gfx-vnc"||purpose=="gfx-x11";
+    private property<bool> host:purpose=="new"||purpose=="edit";
+    private property<bool> entered;
+    private property<bool> popup:presentation==Presentation.menu;
+    private property<bool> wide:presentation==Presentation.wide;
+    private property<bool> dense-menu:root.popup&&root.height<520px;
+    private property<string> scene:purpose=="fs-archive"?"transfer":purpose=="prompt"?"terminal":purpose=="keygen"?"key":purpose=="group"||purpose=="assign"?"folder":purpose=="find"?"search":warn?"alert":purpose=="result"?"success":host?"servers":"";
+    init=>{root.entered=true;}
+    background:side||popup?transparent:#00000098;
+    TouchArea{clicked=>{Bus.act("cancel","");}}
+    FocusScope{
+    key-pressed(e)=>{if e.text==Key.Escape{Bus.act("cancel","");return accept;}return reject;}
+    panel:=Rectangle{
+        width:root.side?min(root.panel-width,root.width):root.popup?min(307px,root.width - 20px):min(root.width - 32px,root.wide?680px:451px);
+        y:root.popup&&Studio.anchor-y>0px?clamp(Studio.anchor-y,10px,root.height - self.height - 10px):root.side?0px:(root.height - self.height)/2;
+        height:root.side?root.height:min(root.height - 32px,body.preferred-height + scroll.y + self.footer + 12px);
+        private property<length> footer:(root.ok!=""?62px:0px) + (root.problem!=""?46px:0px);
+        x:root.popup&&Studio.anchor-y>0px?clamp(Studio.anchor-x,10px,root.width - self.width - 10px):root.side?root.width - self.width + (root.entered?0px:24px):(root.width - self.width)/2;
+        animate x{duration:Theme.speed;easing:cubic-bezier(0.18,0.82,0.25,1.05);}
+        opacity:root.entered?1:0;animate opacity{duration:Theme.speed;}
+        background:Theme.panel;border-radius:root.side?0px:root.popup?13px:19px;
+        border-width:1px;border-color:#232323;clip:true;
+        TouchArea{}
+        Label{x:18px;y:4px;height:46px;width:parent.width - 74px;text:root.heading;wrap:root.popup?no-wrap:word-wrap;font-weight:root.popup?500:625;font-size:root.popup?13px:18px;color:root.popup?#aaa:Theme.ink;}
+        Btn{x:parent.width - 45px;y:11px;width:34px;height:32px;size:16px;icon:@image-url("../../assets/icons/close.svg");tip:Theme.t("Закрыть","Close");soft:true;clicked=>{Bus.act("cancel","");}}
+        Rectangle{x:1px;y:53px;width:parent.width - 2px;height:1px;background:Theme.edge;}
+        if root.graphic:Rectangle{
+            x:16px;y:64px;width:parent.width - 32px;height:36px;
+            border-radius:Theme.radius;background:Theme.field;
+            HorizontalLayout{padding:2px;spacing:2px;
+                for g in [{label:"RDP",op:"gfx-rdp"},{label:"VNC",op:"gfx-vnc"},{label:"X11 · Linux",op:"gfx-x11"}]:Btn{
+                    title:g.label;active:root.purpose==g.op;text-size:13px;
+                    clicked=>{Bus.act(g.op,"");}
+                }
+            }
+        }
+        if root.host:Rectangle{
+            x:16px;y:61px;width:parent.width - 32px;height:34px;border-radius:17px;
+            background:Theme.select;
+            HorizontalLayout{
+                padding:2px;spacing:2px;
+                for name[i] in [Theme.t("Сервер","Server"),Theme.t("Сеть","Network"),Theme.t("Команды","Commands")]:Btn{
+                    title:name;light:root.section==i;text-size:13px;
+                    clicked=>{Bus.act("section",i);}
+                }
+            }
+        }
+        scroll:=ScrollView{
+            x:16px;y:root.graphic?112px:root.host?104px:60px;width:parent.width - 28px;
+            height:max(32px,parent.height - self.y - panel.footer - 10px);
+            content-width:self.visible-width;
+            body:=VerticalLayout{
+                alignment:start;spacing:root.dense-menu?1px:5px;width:parent.width;padding-right:6px;padding-bottom:4px;
+                if root.scene!=""&&root.height>=650px&&(!root.host||root.section==0):Artwork{scene:root.scene;height:root.host?64px:80px;}
+                if root.purpose=="sessions"&&root.fields.length==0:Label{height:40px;color:Theme.muted;text:Theme.t("Нет активных сеансов","No active sessions");}
+                if root.purpose=="desk-capture"||root.purpose=="desk-all"||root.purpose=="desk-view":VerticalLayout{
+                    spacing:7px;
+                    for layout in LayoutUi.groups:Rectangle{
+                        height:layout.boxes.length>1?126px:49px;clip:true;border-radius:Theme.radius;background:#080808;
+                        Rectangle{x:3px;y:3px;width:parent.width - 6px;height:parent.height - 6px;
+                            for box in layout.boxes:Rectangle{
+                                x:box.x*parent.width/1200;y:box.y*parent.height/720;
+                                width:max(1px,box.w*parent.width/1200 - 2px);height:max(1px,box.h*parent.height/720 - 2px);
+                                background:box.active?#1a1a1a:Theme.panel;clip:true;border-radius:7px;border-width:1px;border-color:box.active?#797979:#292929;
+                                if self.width>=30px&&self.height>=18px:Image{x:parent.width<68px?(parent.width - self.width)/2:10px;width:15px;height:15px;source:box.os;image-fit:contain;}
+                                if self.width>=68px&&self.height>=18px:Label{x:33px;width:parent.width - 40px;font-size:12px;color:box.active?Theme.ink:Theme.hint;text:box.title;}
+                            }
+                        }
+                    }
+                }
+                if root.message!="":Text{text:root.message;color:#dedede;font-size:14px;wrap:root.purpose=="agent-confirm"?char-wrap:word-wrap;vertical-stretch:0;}
+                if root.purpose=="folder-style":folder-editor:=VerticalLayout{
+                    spacing:9px;
+                    private property<string> chosen-icon:root.fields[1].value;
+                    Label{height:20px;text:Theme.t("Значок","Icon");font-size:13px;color:Theme.hint;}
+                    HorizontalLayout{height:36px;spacing:4px;
+                        for choice in [{id:"folder",pic:@image-url("../../assets/icons/folder.svg")},{id:"server",pic:@image-url("../../assets/icons/server.svg")},{id:"terminal",pic:@image-url("../../assets/icons/terminal.svg")},{id:"network",pic:@image-url("../../assets/icons/network.svg")},{id:"branch",pic:@image-url("../../assets/icons/branch.svg")},{id:"grid",pic:@image-url("../../assets/icons/grid.svg")},{id:"star",pic:@image-url("../../assets/icons/star.svg")},{id:"key",pic:@image-url("../../assets/icons/key.svg")},{id:"pulse",pic:@image-url("../../assets/icons/pulse.svg")},{id:"command",pic:@image-url("../../assets/icons/command.svg")}]:Btn{
+                            icon:choice.pic;active:folder-editor.chosen-icon==choice.id;
+                            clicked=>{folder-editor.chosen-icon=choice.id;Bus.change(1,choice.id);}
+                        }
+                    }
+                    Label{height:20px;text:Theme.t("Цвет рамки и значка","Border and icon color");font-size:13px;color:Theme.hint;}
+                    HorizontalLayout{height:36px;spacing:5px;
+                        for swatch in [{hex:"#A1A1A1",tint:#A1A1A1},{hex:"#96B9F2",tint:#96B9F2},{hex:"#86CDD3",tint:#86CDD3},{hex:"#95C9AF",tint:#95C9AF},{hex:"#DBBD80",tint:#DBBD80},{hex:"#D99578",tint:#D99578},{hex:"#DA94B2",tint:#DA94B2},{hex:"#BC9DE7",tint:#BC9DE7}]:Btn{
+                            active:hex-input.text==swatch.hex;tip:swatch.hex;
+                            Rectangle{width:17px;height:17px;border-radius:9px;background:swatch.tint;}
+                            clicked=>{hex-input.text=swatch.hex;Bus.change(0,swatch.hex);}
+                        }
+                        Rectangle{width:103px;background:#060606;border-radius:9px;border-width:1px;border-color:hex-input.has-focus?#919191:#2b2b2b;
+                            hex-input:=TextInput{x:10px;width:parent.width - 18px;height:parent.height;text:root.fields[0].value;color:Theme.ink;font-family:"Cascadia Mono";font-size:14px;single-line:true;vertical-alignment:center;edited=>{Bus.change(0,self.text);}accepted=>{Bus.act("submit","");}}
+                        }
+                    }
+                }
+                if root.purpose=="prompt"&&root.fields.length==4:Rectangle{
+                    height:46px;background:Studio.bg;border-radius:9px;border-width:1px;border-color:#262626;
+                    HorizontalLayout{x:12px;width:parent.width - 24px;alignment:start;spacing:6px;
+                        if root.fields[0].value=="1":Label{text:"dev@tero";font-family:"Cascadia Mono";font-size:13px;color:Studio.accent;}
+                        if root.fields[1].value=="1":Label{text:"~/apps";font-family:"Cascadia Mono";font-size:13px;color:Studio.path;}
+                        if root.fields[2].value=="1":Label{text:"main";font-family:"Cascadia Mono";font-size:13px;color:Studio.fg;}
+                        Label{text:"$ gi";font-family:"Cascadia Mono";font-size:13px;color:Studio.fg;}
+                        if root.fields[3].value=="1":Label{text:"Tab";font-size:12px;color:Studio.fg;opacity:0.65;}
+                    }
+                }
+                if root.host:HostForm{fields:root.fields;section:root.section;dense:root.height < 500px;}
+                for field[i] in (root.host||root.purpose=="folder-style"?[]:root.fields):VerticalLayout{
+                    spacing:4px;
+                    if field.section!="":SectionTitle{title:field.section;}
+                    if field.kind=="toggle":ToggleRow{
+                        title:field.label;icon:field.brand;native-color:true;size:16px;checked:field.value=="1";clicked=>{Bus.act("field",i);}
+                    }
+                    if field.kind=="action"||field.kind=="danger":Btn{
+                        title:field.label;icon:field.brand;native-color:field.native||field.hint=="jump"||field.hint=="service"||field.hint=="recipe"||field.hint=="repo";left:true;soft:!root.popup;size:17px;
+                        accent:field.hint=="fav"||field.hint=="sftp-pick"||field.hint=="assign"||field.hint=="fs-mode"?Theme.folder:field.hint=="plugin-edit"||field.hint=="lua"||field.hint=="agent-http"?Theme.lua:Theme.hint;
+                        danger:field.kind=="danger";height:root.dense-menu?31px:36px;reserve:root.popup?0px:22px;
+                        clicked=>{Bus.act("field",i);}
+                        if !root.popup&&field.kind!="danger":Pic{x:parent.width - 30px;source:@image-url("../../assets/icons/chevron-right.svg");width:14px;height:14px;tint:parent.over?Theme.ink:#828282;}
+                    }
+                    if root.purpose=="plugin-edit"&&field.kind=="multi":Rectangle{
+                        height:clamp(root.height - 310px,160px,460px);
+                        background:Theme.field;border-radius:Theme.radius;clip:true;
+                        border-width:1px;border-color:code.has-focus?Theme.hint:Theme.edge;
+                        ScrollView{x:10px;y:9px;width:parent.width - 14px;height:parent.height - 18px;content-width:self.visible-width;
+                            code:=TextInput{
+                                x:0px;y:0px;width:parent.visible-width;height:max(self.preferred-height,parent.visible-height);
+                                text:field.value;single-line:false;wrap:word-wrap;vertical-alignment:top;
+                                color:Theme.ink;font-family:"Cascadia Mono";font-size:13px;
+                                accessible-label:Theme.t("Код плагина","Plugin source");
+                                edited=>{Bus.change(i,self.text);}
+                                cursor-position-changed(pos)=>{
+                                    if pos.y + parent.content-y < 0px{parent.content-y=min(0px, -pos.y);}
+                                    if pos.y + parent.content-y > parent.visible-height - 21px{parent.content-y=min(0px,parent.visible-height - pos.y - 21px);}
+                                }
+                                key-pressed(e)=>{
+                                    if e.modifiers.control&&(e.text=="s"||e.text=="S"||e.text=="ы"||e.text=="Ы"){Bus.act("submit","");return accept;}
+                                    return reject;
+                                }
+                            }
+                        }
+                    }
+                    if field.kind!="toggle"&&field.kind!="action"&&field.kind!="danger"&&root.purpose!="plugin-edit":Editor{
+                        data:field;index:i;submit:root.ok!="";autofocus:i==0;code:root.wide&&field.kind=="multi";
+                    }
+                }
+            }
+        }
+        if root.problem!="":Label{x:18px;y:parent.height - panel.footer;width:parent.width - 36px;height:42px;color:Theme.red;wrap:word-wrap;text:root.problem;}
+        if root.ok!="":Rectangle{
+            y:parent.height - 62px;height:62px;
+            Rectangle{x:1px;y:0px;width:parent.width - 2px;height:1px;background:Theme.edge;}
+            HorizontalLayout{x:16px;width:parent.width - 32px;height:37px;spacing:8px;alignment:end;
+                if root.purpose=="folder-style":Btn{width:142px;title:Theme.t("Удалить папку","Delete folder");icon:@image-url("../../assets/icons/trash.svg");size:16px;danger:true;clicked=>{Bus.act("folder-delete","");}}
+                if root.purpose=="folder-style":Rectangle{horizontal-stretch:1;}
+                if root.purpose=="prompt":Btn{width:min(150px,(parent.width - 8px)/2);title:Theme.t("Оставить как есть","Keep default");soft:true;clicked=>{Bus.act("cancel","");}}
+                if root.warn&&root.purpose!="agent-confirm":Btn{width:108px;title:Theme.t("Отмена","Cancel");soft:true;clicked=>{Bus.act("cancel","");}}
+                if root.purpose=="agent-confirm":Btn{width:min(112px,(parent.width - 8px)/2);title:Theme.t("Отклонить","Deny");soft:true;clicked=>{Bus.act("cancel","");}}
+                Btn{width:min(174px,root.host||root.purpose=="prompt"||root.purpose=="agent-confirm"?(parent.width - 8px)/2:parent.width);title:root.ok;light:!root.host;soft:root.host;clicked=>{Bus.act("submit","");}}
+                if root.host:Btn{width:min(164px,(parent.width - 8px)/2);title:Theme.t("Подключиться","Connect");icon:@image-url("../../assets/icons/terminal.svg");size:16px;light:true;clicked=>{Bus.act("save-connect","");}}
+            }
+        }
+    }
+    }
+}

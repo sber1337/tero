@@ -1,0 +1,15 @@
+{
+  "name": "tero-landing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run build && node test.mjs",
+    "dev": "node prepare.mjs && vite --host 127.0.0.1",
+    "build": "node prepare.mjs && vite build --base ./",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "vite": "^7.3.1"
+  }
+}

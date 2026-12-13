@@ -1,0 +1,193 @@
+import {Studio,Btn,Label,Pic,Item,Theme,Bus} from "../foundations/base.slint";
+import {Artwork} from "../components/motion.slint";
+import {ListView} from "std-widgets.slint";
+
+export component Files inherits Rectangle{
+    in property<[Item]> entries;
+    in property<[Item]> crumbs;
+    in property<[Item]> drives;
+    in property<string> path;
+    in-out property<string> query;
+    private property<bool> searching:query!="";
+    in property<int> find-request;
+    changed find-request=>{root.search();}
+    function search(){
+        root.editing=false;
+        root.show-drives=false;
+        root.searching=true;
+        filter.focus();
+        filter.select-all();
+    }
+    function clear-search(){
+        root.query="";
+        root.searching=false;
+        Bus.act("fs-filter",root.side);
+        scope.focus();
+    }
+    changed query=>{listing.content-y=0px;}
+    in property<bool> remote;
+    in property<bool> back;
+    in property<bool> next;
+    in property<bool> busy;
+    in property<int> picked;
+    private property<string> side:remote?"r":"l";
+    private property<bool> editing;
+    private property<bool> show-drives;
+    private property<bool> compact:self.width < 280px;
+    private property<bool> stacked-footer:self.width < 220px && picked > 0;
+    private property<length> footer-height:stacked-footer ? 80px : 47px;
+    private property<length> transfer-width:compact ? 100px : 138px;
+    private property<length> nav-cell:min(34px, (self.width - 22px) / (remote ? 4 : 5));
+    private property<bool> empty:!busy && entries.length <= 1;
+    private property<length> empty-top:listing.y + (entries.length == 1 ? 40px : 0px);
+    private property<length> empty-height:max(0px,listing.y + listing.height - empty-top);
+    background:Theme.surface;border-radius:14px;border-width:1px;border-color:scope.has-focus||editing?#494949:Theme.edge;
+    clip:true;
+    public function activate(){scope.focus();}
+    function go(op:string,id:string){
+        root.show-drives=false;
+        root.editing=false;
+        scope.focus();
+        Bus.act(op,id);
+    }
+    function edit-path(){
+        root.show-drives=false;
+        root.editing=true;
+        input.text=root.path;
+        input.focus();
+        input.select-all();
+    }
+    changed path=>{listing.content-y=0px;root.searching=root.query!="";}
+    init=>{if !root.remote{scope.focus();}}
+    scope:=FocusScope{
+        key-pressed(e)=>{
+            if e.modifiers.control&&(e.text=="f"||e.text=="F"||e.text=="а"||e.text=="А"){root.search();return accept;}
+            if e.text==Key.Escape {
+                if root.searching {root.clear-search();return accept;}
+                if root.editing||root.show-drives {root.editing=false;root.show-drives=false;scope.focus();}
+                else {Bus.act("fs-exit","");}
+                return accept;
+            }
+            if e.modifiers.control&&e.text=="a"&&!root.editing&&!filter.has-focus{root.go("fs-all",root.side);return accept;}
+            if e.modifiers.control&&e.text=="l"{root.edit-path();return accept;}
+            if e.modifiers.alt&&e.text==Key.LeftArrow&&root.back{root.go("fs-back",root.side);return accept;}
+            if e.modifiers.alt&&e.text==Key.RightArrow&&root.next{root.go("fs-next",root.side);return accept;}
+            if e.modifiers.alt&&e.text==Key.UpArrow{root.go("fs-dir",root.side+"..");return accept;}
+            if e.text==Key.F5{root.go("fs-refresh",root.side);return accept;}
+            return reject;
+        }
+        Pic{x:15px;y:16px;tint:root.remote?#9bbffb:#b8c2ce;source:root.remote?@image-url("../../assets/icons/server.svg"):@image-url("../../assets/icons/drive.svg");}
+        Label{x:42px;y:9px;height:31px;width:max(1px,parent.width - 164px);text:parent.width<256px?(root.remote?Theme.t("Сервер","Remote"):Theme.t("ПК","Local")):root.remote?Theme.t("На сервере","Remote"):Theme.t("На компьютере","Local");font-weight:600;}
+        Btn{x:parent.width - 119px;y:8px;width:34px;height:32px;size:16px;active:root.searching;icon:@image-url("../../assets/icons/search.svg");tip:Theme.t("Поиск в папке","Find in folder")+" · Ctrl+F";clicked=>{if root.searching{root.clear-search();}else{root.search();}}}
+        Btn{x:parent.width - 82px;y:8px;width:34px;height:32px;size:16px;icon:@image-url("../../assets/icons/reload.svg");tip:Theme.t("Обновить","Refresh");clicked=>{root.go("fs-refresh",root.side);}}
+        Btn{x:parent.width - 45px;y:8px;width:34px;height:32px;icon:@image-url("../../assets/icons/plus.svg");tip:Theme.t("Новая папка","New folder");clicked=>{root.go("fs-create",root.side);}}
+        HorizontalLayout{x:7px;y:46px;height:32px;width:root.nav-cell * 4;
+            Btn{width:root.nav-cell;size:15px;opacity:root.back?1:0.31;icon:@image-url("../../assets/icons/back.svg");tip:Theme.t("Назад","Back");clicked=>{if root.back{root.go("fs-back",root.side);}}}
+            Btn{width:root.nav-cell;size:15px;opacity:root.next?1:0.31;icon:@image-url("../../assets/icons/arrow.svg");tip:Theme.t("Вперёд","Forward");clicked=>{if root.next{root.go("fs-next",root.side);}}}
+            Btn{width:root.nav-cell;size:15px;icon:@image-url("../../assets/icons/up.svg");tip:Theme.t("На уровень выше","Up");clicked=>{root.go("fs-dir",root.side+"..");}}
+            Btn{width:root.nav-cell;size:16px;icon:@image-url("../../assets/icons/home.svg");tip:Theme.t("Домой","Home");clicked=>{root.go("fs-home",root.side);}}
+        }
+        if !root.remote:Btn{x:13px + root.nav-cell * 4;y:46px;width:root.compact?root.nav-cell:87px;height:32px;size:16px;soft:true;
+            title:root.compact?"":Theme.t("Диски","Drives");tip:Theme.t("Диски","Drives");text-size:13px;
+            icon:@image-url("../../assets/icons/drive.svg");clicked=>{scope.focus();root.show-drives=!root.show-drives;}}
+        path-bar:=Rectangle{x:11px;y:86px;width:parent.width - 22px;height:36px;border-radius:9px;background:Theme.field;border-width:1px;border-color:root.editing?#858585:#242424;
+            TouchArea{clicked=>{root.edit-path();}}
+            if !root.editing:Flickable{
+                x:6px;y:4px;width:parent.width - 48px;height:parent.height - 8px;
+                content-height:self.height;
+                content-width:max(self.width,trail.preferred-width);
+                changed content-width=>{self.content-x=self.width - self.content-width;}
+                changed width=>{self.content-x=self.width - self.content-width;}
+                init=>{self.content-x=self.width - self.content-width;}
+                trail:=HorizontalLayout{x:0px;y:0px;width:self.preferred-width;height:path-bar.height - 8px;
+                    for crumb[i] in root.crumbs:HorizontalLayout{
+                        if i>0:Rectangle{width:12px;
+                            Pic{x:0px;y:(parent.height - self.height)/2;width:12px;height:12px;
+                                tint:#878787;source:@image-url("../../assets/icons/chevron-right.svg");}
+                        }
+                        Rectangle{width:min(155px,word.preferred-width + 16px);border-radius:6px;background:crumb-hit.has-hover?Theme.select:transparent;
+                            word:=Label{x:8px;y:0px;height:parent.height;width:parent.width - 16px;text:crumb.title;color:i==root.crumbs.length - 1?Theme.ink:Theme.hint;font-size:13px;}
+                            crumb-hit:=TouchArea{mouse-cursor:pointer;clicked=>{root.go("fs-path",crumb.id);}}
+                        }
+                    }
+                }
+            }
+            if !root.editing:Btn{x:parent.width - 36px;width:34px;height:32px;size:15px;icon:@image-url("../../assets/icons/edit.svg");tip:Theme.t("Изменить путь","Edit path");clicked=>{root.edit-path();}}
+            input:=TextInput{
+                visible:root.editing;x:10px;width:parent.width - 20px;height:parent.height;vertical-alignment:center;
+                single-line:true;color:Theme.ink;font-family:"Cascadia Mono";font-size:13px;
+                accepted=>{root.go("fs-path",root.side+self.text);}
+                changed has-focus=>{if !self.has-focus{root.editing=false;}}
+            }
+        }
+        Rectangle{visible:root.searching;x:11px;y:130px;width:parent.width - 22px;height:34px;border-radius:9px;background:Theme.field;border-width:1px;border-color:filter.has-focus?#777:Theme.edge;
+           Pic{x:10px;width:15px;height:15px;source:@image-url("../../assets/icons/search.svg");}
+           if root.query=="":Label{x:33px;width:parent.width - 94px;font-size:13px;color:#929292;text:Theme.t("Имя или расширение","Name or extension");}
+           filter:=TextInput{x:33px;width:parent.width - 103px;height:parent.height;vertical-alignment:center;single-line:true;color:Theme.ink;font-size:13px;
+              text<=>root.query;accessible-label:Theme.t("Поиск в папке","Find in folder");
+              edited=>{Bus.act("fs-filter",root.side+self.text);}
+              accepted=>{scope.focus();}
+           }
+           Label{x:parent.width - 70px;width:36px;font-size:12px;color:Theme.hint;horizontal-alignment:right;text:max(0,root.entries.length - 1);}
+           Btn{x:parent.width - 32px;width:30px;height:30px;size:13px;tip:Theme.t("Сбросить поиск","Clear search");icon:@image-url("../../assets/icons/close.svg");clicked=>{root.clear-search();}}
+        }
+        if root.busy:Rectangle{y:126px;height:2px;width:parent.width - 22px;background:#181818;clip:true;
+            Rectangle{width:parent.width*0.4;background:#ddd;x:Theme.motion?mod(animation-tick(),1150ms)/1150ms*(parent.width + self.width) - self.width:(parent.width - self.width)/2;}
+        }
+        if root.empty && root.empty-height > 0px:Rectangle{
+            y:root.empty-top;height:root.empty-height;clip:true;
+            if self.height >= 120px:Artwork{y:parent.height/2 - 57px;height:76px;scene:"folder";}
+            Text{
+                y:parent.height >= 120px ? parent.height/2 + 21px : 0px;
+                width:max(1px,parent.width - 20px);height:parent.height >= 120px ? min(36px,parent.height - self.y) : parent.height;
+                text:root.query!=""?Theme.t("Совпадений нет","No matches"):root.entries.length==0?Theme.t("Папка недоступна","Folder unavailable"):Theme.t("Папка пуста","Empty folder");
+                color:Theme.hint;font-size:14px;horizontal-alignment:center;vertical-alignment:center;wrap:word-wrap;
+            }
+        }
+        listing:=ListView{visible:!root.busy;x:9px;y:root.searching?172px:132px;width:parent.width - 18px;height:max(0px,parent.height - self.y - root.footer-height - 4px);
+            for f in root.entries:Rectangle{height:40px;border-radius:7px;background:f.chosen?#202020:hit.has-hover?Theme.select:transparent;
+                if f.pic.width>0:Image{x:35px;width:18px;height:18px;source:f.pic;image-fit:contain;
+                    colorize:f.auth=="rust"?#f1ab83:f.auth=="markdown"?#b1caff:f.auth=="gradle"?#92d6ce:f.auth=="denojs"?#ddd:transparent;}
+                if f.pic.width==0:Pic{x:35px;width:18px;height:18px;
+                    tint:f.title==".."?Theme.hint:f.mark?#edc47a:f.meta=="archive"?#bf9ff4:f.meta=="image"?#75d6b1:f.meta=="text"?#94bef2:#bcbcbc;
+                    source:f.title==".."?@image-url("../../assets/icons/up.svg"):f.mark?@image-url("../../assets/icons/folder.svg"):f.meta=="archive"?@image-url("../../assets/icons/file-archive.svg"):f.meta=="image"?@image-url("../../assets/icons/file-image.svg"):@image-url("../../assets/icons/file-document.svg");}
+                Label{x:61px;text:f.title;width:max(1px,parent.width - (f.title==".."?70px:143px));font-size:13px;}
+                hit:=TouchArea{mouse-cursor:pointer;clicked=>{
+                    if !f.mark {Studio.anchor-x=self.absolute-position.x + self.mouse-x;Studio.anchor-y=self.absolute-position.y + self.mouse-y;}
+                    root.go(f.mark?"fs-dir":"fs-info",f.id);
+                }
+                    pointer-event(e)=>{if(e.kind==PointerEventKind.up&&!f.mark&&(root.remote?self.mouse-x<0px:self.mouse-x>self.width)){root.go("fs-copy",f.id);}}
+                }
+                if f.title!="..":Rectangle{x:0px;width:33px;
+                  Rectangle{width:15px;height:15px;border-radius:4px;background:f.chosen?#eee:transparent;border-color:f.chosen?#eee:#484848;border-width:1px;
+                    if f.chosen:Label{text:"✓";font-size:12px;color:Theme.canvas;horizontal-alignment:center;}}
+                  TouchArea{mouse-cursor:pointer;clicked=>{root.go("fs-check",f.id);}}
+                }
+                if f.title!="..":Btn{x:parent.width - 40px;y:4px;width:34px;height:32px;icon:root.remote?@image-url("../../assets/icons/download.svg"):@image-url("../../assets/icons/upload.svg");
+                    tip:root.remote?Theme.t("Скачать","Download"):Theme.t("Загрузить","Upload");clicked=>{root.go("fs-copy",f.id);}}
+                if f.title!="..":Btn{x:parent.width - 76px;y:4px;width:34px;height:32px;icon:@image-url("../../assets/icons/more.svg");tip:Theme.t("Действия","Actions");clicked=>{Studio.anchor-x=self.absolute-position.x + self.width - 307px;Studio.anchor-y=self.absolute-position.y + self.height;root.go("fs-info",f.id);}}
+            }
+        }
+        Rectangle{y:parent.height - root.footer-height;height:root.footer-height;
+            Rectangle{y:0px;height:1px;background:Theme.edge;}
+            Btn{x:10px;y:7px;width:root.stacked-footer?parent.width - 20px:min(110px,parent.width - (root.picked>0?root.transfer-width + 28px:20px));height:32px;text-size:12px;
+                title:root.picked>0?Theme.t("Выбрано ","Selected ")+root.picked:Theme.t("Выбрать все","Select all");clicked=>{root.go("fs-all",root.side);}}
+            if root.picked>0:Btn{
+                x:root.stacked-footer?10px:parent.width - root.transfer-width - 10px;y:root.stacked-footer?41px:7px;
+                width:root.stacked-footer?parent.width - 20px:root.transfer-width;height:32px;
+                title:root.remote?Theme.t("Скачать","Download"):Theme.t("Загрузить","Upload");
+                icon:root.remote?@image-url("../../assets/icons/download.svg"):@image-url("../../assets/icons/upload.svg");text-size:13px;light:true;clicked=>{root.go("fs-send",root.side);}
+            }
+        }
+        if root.show-drives:Rectangle{
+            TouchArea{clicked=>{root.show-drives=false;}}
+            Rectangle{x:max(8px,min(144px,parent.width - self.width - 8px));y:82px;width:min(152px,parent.width - 16px);height:max(12px,min(root.height - 100px,root.drives.length*36px + 12px));border-radius:13px;background:Theme.select;border-color:#333;border-width:1px;
+                ListView{x:6px;y:6px;width:parent.width - 12px;height:parent.height - 12px;
+                    for disk in root.drives:Rectangle{height:36px;
+                        Btn{left:true;title:disk.title;icon:@image-url("../../assets/icons/drive.svg");clicked=>{root.go("fs-path",disk.id);}}
+                    }
+                }
+            }
+        }
+    }
+}

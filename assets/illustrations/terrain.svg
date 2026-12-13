@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 104" fill="none" stroke-width=".7" stroke="url(#fade)">
+  <defs>
+    <linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="104">
+      <stop stop-color="#505050" stop-opacity="0"/>
+      <stop offset=".35" stop-color="#505050" stop-opacity=".84"/>
+      <stop offset=".76" stop-color="#505050" stop-opacity=".39"/>
+      <stop offset="1" stop-color="#505050" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path stroke-opacity="1.00" d="M-10 64 C 50 46 49 -8 100 33 S 188 37 250 20"/>
+  <path stroke-opacity="0.98" d="M-10 66 C 50 48 49 -3.3 100 35.55 S 188 37.2 250 23"/>
+  <path stroke-opacity="0.97" d="M-10 68 C 50 50 49 1.40 100 38.1 S 188 37.4 250 26"/>
+  <path stroke-opacity="0.95" d="M-10 70 C 50 52 49 6.10 100 40.65 S 188 37.6 250 29"/>
+  <path stroke-opacity="0.94" d="M-10 72 C 50 54 49 10.8 100 43.2 S 188 37.8 250 32"/>
+  <path stroke-opacity="0.92" d="M-10 74 C 50 56 49 15.5 100 45.75 S 188 38 250 35"/>
+  <path stroke-opacity="0.91" d="M-10 76 C 50 58 49 20.20 100 48.3 S 188 38.2 250 38"/>
+  <path stroke-opacity="0.89" d="M-10 78 C 50 60 49 24.90 100 50.85 S 188 38.4 250 41"/>
+  <path stroke-opacity="0.88" d="M-10 80 C 50 62 49 29.6 100 53.4 S 188 38.6 250 44"/>
+  <path stroke-opacity="0.86" d="M-10 82 C 50 64 49 34.3 100 55.95 S 188 38.8 250 47"/>
+  <path stroke-opacity="0.85" d="M-10 84 C 50 66 49 39 100 58.5 S 188 39 250 50"/>
+  <path stroke-opacity="0.83" d="M-10 86 C 50 68 49 43.7 100 61.05 S 188 39.2 250 53"/>
+  <path stroke-opacity="0.82" d="M-10 88 C 50 70 49 48.40 100 63.6 S 188 39.4 250 56"/>
+  <path stroke-opacity="0.80" d="M-10 90 C 50 72 49 53.1 100 66.15 S 188 39.60 250 59"/>
+  <path stroke-opacity="0.79" d="M-10 92 C 50 74 49 57.80 100 68.7 S 188 39.8 250 62"/>
+  <path stroke-opacity="0.77" d="M-10 94 C 50 76 49 62.5 100 71.25 S 188 40 250 65"/>
+  <path stroke-opacity="0.76" d="M-10 96 C 50 78 49 67.2 100 73.8 S 188 40.2 250 68"/>
+  <path stroke-opacity="0.74" d="M-10 98 C 50 80 49 71.9 100 76.35 S 188 40.4 250 71"/>
+  <path stroke-opacity="0.73" d="M-10 100 C 50 82 49 76.6 100 78.9 S 188 40.6 250 74"/>
+  <path stroke-opacity="0.71" d="M-10 102 C 50 84 49 81.30 100 81.45 S 188 40.8 250 77"/>
+  <path stroke-opacity="0.70" d="M-10 104 C 50 86 49 86 100 84 S 188 41 250 80"/>
+  <path stroke-opacity="0.68" d="M-10 106 C 50 88 49 90.7 100 86.55 S 188 41.20 250 83"/>
+  <path stroke-opacity="0.67" d="M-10 108 C 50 90 49 95.4 100 89.1 S 188 41.4 250 86"/>
+  <path stroke-opacity="0.65" d="M-10 110 C 50 92 49 100.1 100 91.65 S 188 41.6 250 89"/>
+  <path stroke-opacity="0.64" d="M-10 112 C 50 94 49 104.80 100 94.2 S 188 41.8 250 92"/>
+</svg>

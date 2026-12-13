@@ -1,0 +1,938 @@
+{
+  "almalinux": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/almalinux/almalinux-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "amazonwebservices": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/amazonwebservices/amazonwebservices-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "android": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/android/android-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "apache": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/apache/apache-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "apple": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/apple/apple-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "archlinux": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/archlinux/archlinux-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "artixlinux": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/artixlinux/artixlinux-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "cachyos": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/cachyos/cachyos-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "centos": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/centos/centos-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "debian": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/debian/debian-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "docker": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/docker/docker-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "elasticsearch": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/elasticsearch/elasticsearch-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "fedora": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/fedora/fedora-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "gentoo": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/gentoo/gentoo-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "git": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/git/git-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "gitea": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/gitea/gitea-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "github": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/github/github-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "gitlab": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/gitlab/gitlab-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "grafana": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/grafana/grafana-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "kalilinux": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/kalilinux/kalilinux-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "kdeneon": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/kdeneon/kdeneon-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "kubernetes": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/kubernetes/kubernetes-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "linux": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/linux/linux-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "linuxmint": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/linuxmint/linuxmint-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "mariadb": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/mariadb/mariadb-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "mongodb": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/mongodb/mongodb-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "mysql": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/mysql/mysql-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "nginx": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/nginx/nginx-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "nixos": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/nixos/nixos-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "nodejs": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/nodejs/nodejs-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "opensuse": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/opensuse/opensuse-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "oracle": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/oracle/oracle-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "portainer": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/portainer/portainer-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "postgresql": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/postgresql/postgresql-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "prometheus": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/prometheus/prometheus-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "proxmox": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/proxmox/proxmox-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "python": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/python/python-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "raspberrypi": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/raspberrypi/raspberrypi-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "redhat": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/redhat/redhat-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "redis": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/redis/redis-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "rockylinux": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/rockylinux/rockylinux-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "talos": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/talos/talos-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "ubuntu": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-ubuntu.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "unix": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/unix/unix-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "windows11": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/windows11/windows11-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "windows8": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/windows8/windows8-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "wireguard": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/wireguard/wireguard-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "yunohost": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/yunohost/yunohost-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "alpinelinux": {
+    "title": "Alpine Linux",
+    "slug": "alpinelinux",
+    "hex": "0D597F",
+    "source": "https://alpinelinux.org",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "apachekafka": {
+    "title": "Apache Kafka",
+    "slug": "apachekafka",
+    "hex": "231F20",
+    "source": "https://apache.org/logos",
+    "guidelines": "https://www.apache.org/foundation/marks",
+    "license": {
+      "type": "Apache-2.0"
+    },
+    "pack": "Simple Icons 16.40.0"
+  },
+  "asahilinux": {
+    "title": "Asahi Linux",
+    "slug": "asahilinux",
+    "hex": "A61200",
+    "source": "https://github.com/AsahiLinux/artwork/blob/292637c9658c1491ddc1128fb6134aec01d904dd/logos/svg/AsahiLinux_logomark_mono.svg",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "bsd": {
+    "title": "BSD",
+    "slug": "bsd",
+    "hex": "AB2B28",
+    "source": "https://freebsdfoundation.org/about-us/about-the-foundation/project",
+    "guidelines": "https://freebsdfoundation.org/about-us/about-the-foundation/project",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "caddy": {
+    "title": "Caddy",
+    "slug": "caddy",
+    "hex": "1F88C0",
+    "source": "https://caddyserver.com",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "deepin": {
+    "title": "deepin",
+    "slug": "deepin",
+    "hex": "007CFF",
+    "source": "https://commons.wikimedia.org/wiki/File:Deepin_logo.svg",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "elementary": {
+    "title": "elementary",
+    "slug": "elementary",
+    "hex": "64BAFF",
+    "source": "https://elementary.io/brand",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "endeavouros": {
+    "title": "EndeavourOS",
+    "slug": "endeavouros",
+    "hex": "7F7FFF",
+    "source": "https://github.com/endeavouros-team/endeavouros-theming/blob/135f642c980ed8d8fc212783eb478f96226f6c72/endeavouros-logo-text.svg",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "freebsd": {
+    "title": "FreeBSD",
+    "slug": "freebsd",
+    "hex": "AB2B28",
+    "source": "https://www.freebsdfoundation.org/about/project/",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "garudalinux": {
+    "title": "Garuda Linux",
+    "slug": "garudalinux",
+    "hex": "8839EF",
+    "source": "https://gitlab.com/garuda-linux/themes-and-settings/artwork/garuda-icons/-/blob/aab26625fe01479ebc3a252103fca723baca9e88/usr/share/icons/garuda/distributor-logo-garuda-outline.svg",
+    "license": {
+      "type": "GPL-3.0-only"
+    },
+    "pack": "Simple Icons 16.40.0"
+  },
+  "haproxy": {
+    "title": "HAProxy",
+    "slug": "haproxy",
+    "hex": "169BD6",
+    "source": "https://github.com/simple-icons/simple-icons/pull/15025#issuecomment-5835041111",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "jellyfin": {
+    "title": "Jellyfin",
+    "slug": "jellyfin",
+    "hex": "00A4DC",
+    "source": "https://jellyfin.org/docs/general/contributing/branding.html",
+    "guidelines": "https://jellyfin.org/docs/general/contributing/branding.html",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "macos": {
+    "title": "macOS",
+    "slug": "macos",
+    "hex": "000000",
+    "source": "https://commons.wikimedia.org/wiki/File:MacOS_wordmark_(2017).svg",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "manjaro": {
+    "title": "Manjaro",
+    "slug": "manjaro",
+    "hex": "35BFA4",
+    "source": "https://manjaro.org",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "minio": {
+    "title": "MinIO",
+    "slug": "minio",
+    "hex": "C72E49",
+    "source": "https://min.io",
+    "guidelines": "https://min.io/logo",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "mxlinux": {
+    "title": "MX Linux",
+    "slug": "mxlinux",
+    "hex": "000000",
+    "source": "https://mxlinux.org/art/",
+    "license": {
+      "type": "GPL-3.0-only"
+    },
+    "pack": "Simple Icons 16.40.0"
+  },
+  "netbsd": {
+    "title": "NetBSD",
+    "slug": "netbsd",
+    "hex": "FF6600",
+    "source": "https://www.netbsd.org",
+    "guidelines": "https://www.netbsd.org/about/disclaimer.html",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "nextcloud": {
+    "title": "Nextcloud",
+    "slug": "nextcloud",
+    "hex": "0082C9",
+    "source": "https://nextcloud.com/press/",
+    "guidelines": "https://nextcloud.com/trademarks/",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "nobaralinux": {
+    "title": "Nobara Linux",
+    "slug": "nobaralinux",
+    "hex": "000000",
+    "source": "https://wiki.nobaraproject.org",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "openbsd": {
+    "title": "OpenBSD",
+    "slug": "openbsd",
+    "hex": "F2CA30",
+    "source": "https://en.wikipedia.org/wiki/OpenBSD",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "openwrt": {
+    "title": "OpenWrt",
+    "slug": "openwrt",
+    "hex": "00B5E2",
+    "source": "https://openwrt.org/docs/guide-graphic-designer/openwrt-logo",
+    "guidelines": "https://openwrt.org/docs/guide-graphic-designer/openwrt-logo",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "parrotsecurity": {
+    "title": "Parrot Security",
+    "slug": "parrotsecurity",
+    "hex": "15E0ED",
+    "source": "https://gitlab.com/parrotsec/project/documentation/-/blob/d1d426b9cb3ea0efd16a2b34056c1ebb21bb9af9/static/img/parrot-logo.svg",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "popos": {
+    "title": "Pop!_OS",
+    "slug": "popos",
+    "hex": "48B9C7",
+    "source": "https://github.com/system76/brand/blob/7a31740b54f929b62a165baa61dfb0b5164261e8/Pop_OS%20branding/Pop_icon.svg",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "qubesos": {
+    "title": "Qubes OS",
+    "slug": "qubesos",
+    "hex": "3874D8",
+    "source": "https://github.com/QubesOS/qubes-attachment/blob/ed7e552eb8a5fca4e099361d137793d3551b3968/icons/qubes-logo-home.svg",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "rabbitmq": {
+    "title": "RabbitMQ",
+    "slug": "rabbitmq",
+    "hex": "FF6600",
+    "source": "https://www.rabbitmq.com",
+    "guidelines": "https://www.rabbitmq.com/trademark-guidelines.html",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "slackware": {
+    "title": "Slackware",
+    "slug": "slackware",
+    "hex": "000000",
+    "source": "https://en.wikipedia.org/wiki/Slackware",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "solus": {
+    "title": "Solus",
+    "slug": "solus",
+    "hex": "5294E2",
+    "source": "https://getsol.us/branding/",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "steamdeck": {
+    "title": "Steam Deck",
+    "slug": "steamdeck",
+    "hex": "1A9FFF",
+    "source": "https://partner.steamgames.com/doc/marketing/branding",
+    "guidelines": "https://partner.steamgames.com/doc/marketing/branding",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "suse": {
+    "title": "SUSE",
+    "slug": "suse",
+    "hex": "0C322C",
+    "source": "https://brand.suse.com",
+    "guidelines": "https://brand.suse.com",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "synology": {
+    "title": "Synology",
+    "slug": "synology",
+    "hex": "B5B5B6",
+    "source": "https://www.synology.com/en-global/company/branding",
+    "guidelines": "https://www.synology.com/en-global/company/branding",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "tails": {
+    "title": "Tails",
+    "slug": "tails",
+    "hex": "56347C",
+    "source": "https://tails.boum.org/contribute/how/promote/material/logo/",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "tailscale": {
+    "title": "Tailscale",
+    "slug": "tailscale",
+    "hex": "242424",
+    "source": "https://tailscale.com/press",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "traefikproxy": {
+    "title": "Traefik Proxy",
+    "slug": "traefikproxy",
+    "hex": "24A1C1",
+    "source": "https://traefik.io/traefik",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "truenas": {
+    "title": "TrueNAS",
+    "slug": "truenas",
+    "hex": "0095D5",
+    "source": "https://www.truenas.com",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "unraid": {
+    "title": "Unraid",
+    "slug": "unraid",
+    "hex": "F15A2C",
+    "source": "https://unraid.net",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "vaultwarden": {
+    "title": "Vaultwarden",
+    "slug": "vaultwarden",
+    "hex": "000000",
+    "source": "https://github.com/dani-garcia/vaultwarden/blob/44e9e1a58ed37bf4b352bb499fd3e97adcd3b26b/resources/vaultwarden-icon.svg",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "voidlinux": {
+    "title": "Void Linux",
+    "slug": "voidlinux",
+    "hex": "478061",
+    "source": "https://alpha.de.repo.voidlinux.org/logos/void-dark2.svg",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "zorin": {
+    "title": "Zorin",
+    "slug": "zorin",
+    "hex": "15A6F0",
+    "source": "https://zorin.com/press",
+    "pack": "Simple Icons 16.40.0"
+  },
+  "alt-linux": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-alt-linux.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "aix": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-aix.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "antix": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-antix.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "archbang": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-archbang.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "archlabs": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-archlabs.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "archman": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-archman.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "arcolinux": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/arcolinux-hello.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "backbox": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-backbox.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "blackarch": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-blackarch.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "bodhi-linux": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-bodhi-linux.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "bunsenlabs": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-bunsenlabs.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "calculate-linux": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-calculate-linux.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "crux": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/tuxpuck.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "devuan": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-devuan.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "dragonflybsd": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-dragonflybsd.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "ghostbsd": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-ghostbsd.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "hyperbola": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-hyperbola.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "kaos": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-kaos.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "knoppix": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-knoppix.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "linux-lite": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-linux-lite.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "lubuntu": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-lubuntu.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "lxle": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-lxle.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "midnightbsd": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-midnightbsd.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "netrunner": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-netrunner.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "openmandriva": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-openmandriva.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "pclinuxos": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-pclinuxos.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "peppermint": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-peppermint.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "pisilinux": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-pisilinux.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "puppy-linux": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-puppy-linux.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "pureos": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-pureos.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "rosa": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-rosa.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "simply": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-simply.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "smartos": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-smartos.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "trueos": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-trueos.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "tuxedo-os": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-tuxedo-os.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "ubuntu-budgie": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-ubuntu-budgie.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "ubuntu-mate": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-ubuntu-mate.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "ubuntu-studio": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-ubuntu-studio.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "vanilla-os": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-vanilla-os.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "voyager": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-voyager.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "steamos": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-steamos.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "raspbian": {
+    "source": "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f/Papirus/48x48/apps/distributor-logo-raspbian.svg",
+    "pack": "Papirus",
+    "license": "GPL-3.0"
+  },
+  "anthropic": {
+    "source": "https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/anthropic.svg",
+    "license": "CC0-1.0",
+    "pack": "Simple Icons"
+  },
+  "bash": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/bash/bash-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "bun": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/bun/bun-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "c": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/c/c-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "claude": {
+    "source": "https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/claude.svg",
+    "license": "CC0-1.0",
+    "pack": "Simple Icons"
+  },
+  "cplusplus": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/cplusplus/cplusplus-original.svg",
+    "license": "MIT",
+    "pack": "Devicon"
+  },
+  "csharp": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/csharp/csharp-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "css3": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/css3/css3-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "cursor": {
+    "source": "https://cdn.jsdelivr.net/npm/simple-icons@16.0.0/icons/cursor.svg",
+    "license": "CC0-1.0",
+    "pack": "Simple Icons"
+  },
+  "dart": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/dart/dart-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "denojs": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/denojs/denojs-original.svg",
+    "license": "MIT",
+    "pack": "Devicon"
+  },
+  "dot-net": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/dot-net/dot-net-original.svg",
+    "license": "MIT",
+    "pack": "Devicon"
+  },
+  "elixir": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/elixir/elixir-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "githubactions": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/githubactions/githubactions-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "githubcopilot": {
+    "source": "https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/githubcopilot.svg",
+    "license": "CC0-1.0",
+    "pack": "Simple Icons"
+  },
+  "go": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/go/go-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "googlegemini": {
+    "source": "https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/googlegemini.svg",
+    "license": "CC0-1.0",
+    "pack": "Simple Icons"
+  },
+  "gradle": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/gradle/gradle-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "html5": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/html5/html5-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "java": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/java/java-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "javascript": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/javascript/javascript-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "json": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/json/json-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "kotlin": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/kotlin/kotlin-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "lua": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/lua/lua-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "markdown": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/markdown/markdown-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "ollama": {
+    "source": "https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/ollama.svg",
+    "license": "CC0-1.0",
+    "pack": "Simple Icons"
+  },
+  "openai": {
+    "source": "https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/openai.svg",
+    "license": "CC0-1.0",
+    "pack": "Simple Icons"
+  },
+  "php": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/php/php-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "powershell": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/powershell/powershell-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "react": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/react/react-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "ruby": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/ruby/ruby-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "rust": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/rust/rust-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "sqlite": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/sqlite/sqlite-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "swift": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/swift/swift-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "terraform": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/terraform/terraform-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "typescript": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/typescript/typescript-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "vscode": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/vscode/vscode-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "vuejs": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/vuejs/vuejs-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "yaml": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/yaml/yaml-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  },
+  "zig": {
+    "source": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/zig/zig-original.svg",
+    "pack": "Devicon",
+    "license": "MIT"
+  }
+}

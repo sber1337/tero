@@ -1,0 +1,64 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Tero" Manufacturer="Tero" Version="0.1.0" Scope="perUser" UpgradeCode="D41BEF71-8C5F-43A1-9F3F-4005F257F56A">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Tero is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="Tero.ico" SourceFile="dist\Tero.ico" />
+    <Property Id="ARPPRODUCTICON" Value="Tero.ico" />
+    <Property Id="DefaultUIFont" Value="TeroBody" />
+    <Property Id="FinishHeading" Value="Tero is installed" />
+    <Property Id="FinishHint" Value="You can open Tero from the Start menu." />
+    <Property Id="OpenLabel" Value="Open Tero" />
+    <Property Id="CloseLabel" Value="Close" />
+    <SetProperty Id="FinishHeading" Value="Tero установлен" Before="ExecuteAction" Sequence="ui" Condition="UserLanguageID = 1049" />
+    <SetProperty Id="FinishHint" Value="Запустить Tero можно из меню «Пуск»." Before="ExecuteAction" Sequence="ui" Condition="UserLanguageID = 1049" />
+    <SetProperty Id="OpenLabel" Value="Открыть Tero" Before="ExecuteAction" Sequence="ui" Condition="UserLanguageID = 1049" />
+    <SetProperty Id="CloseLabel" Value="Закрыть" Before="ExecuteAction" Sequence="ui" Condition="UserLanguageID = 1049" />
+    <CustomAction Id="OpenTero" FileRef="TeroExe" ExeCommand="" Return="asyncNoWait" />
+    <UI>
+      <TextStyle Id="TeroBody" FaceName="Segoe UI" Size="9" />
+      <TextStyle Id="TeroHeading" FaceName="Segoe UI" Size="12" Bold="yes" />
+      <Dialog Id="TeroComplete" Width="300" Height="110" Title="Tero">
+        <Control Id="Heading" Type="Text" X="14" Y="12" Width="272" Height="22" Text="{\TeroHeading}[FinishHeading]" />
+        <Control Id="Hint" Type="Text" X="14" Y="39" Width="272" Height="24" Text="[FinishHint]" />
+        <Control Id="Open" Type="PushButton" X="110" Y="74" Width="93" Height="23" Default="yes" Text="[OpenLabel]">
+          <Publish Event="DoAction" Value="OpenTero" Order="1" />
+          <Publish Event="EndDialog" Value="Return" Order="2" />
+        </Control>
+        <Control Id="Close" Type="PushButton" X="210" Y="74" Width="76" Height="23" Cancel="yes" Text="[CloseLabel]">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+      <InstallUISequence>
+        <Show Dialog="TeroComplete" OnExit="success" Condition="NOT Installed AND NOT REMOVE AND UILevel = 5" />
+      </InstallUISequence>
+    </UI>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="PROGRAMS" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Tero">
+          <Component Id="Client" Guid="16CE9536-31FA-465C-B7B6-79895F3E402E">
+            <File Id="TeroExe" Source="dist\Tero\Tero.exe" />
+            <File Source="dist\Tero\tero-mcp.exe" />
+            <File Source="dist\Tero\README.md" />
+            <File Source="dist\Tero\README.ru.md" />
+            <File Source="dist\Tero\PROFILES.md" />
+            <File Source="dist\Tero\PROFILES.ru.md" />
+            <File Source="dist\Tero\MCP.md" />
+            <File Source="dist\Tero\MCP.ru.md" />
+            <File Source="dist\Tero\PLUGINS.md" />
+            <File Source="dist\Tero\PLUGINS.ru.md" />
+            <File Source="dist\Tero\LUA-AGENTS.md" />
+            <File Source="dist\Tero\LUA-AGENTS.ru.md" />
+            <File Source="dist\Tero\tiles.lua" />
+            <File Source="dist\Tero\LICENSE" />
+            <File Source="dist\Tero\NOTICE.txt" />
+            <Shortcut Id="LaunchTero" Name="Tero" Directory="ProgramMenuFolder" Target="[#TeroExe]" WorkingDirectory="INSTALLFOLDER" />
+            <RemoveFolder Id="TeroFolder" Directory="INSTALLFOLDER" On="uninstall"/>
+            <RegistryValue Root="HKCU" Key="Software\Tero" Name="Installed" Type="integer" Value="1" KeyPath="yes"/>
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder"/>
+    <Feature Id="Main"><ComponentRef Id="Client"/></Feature>
+  </Package>
+</Wix>

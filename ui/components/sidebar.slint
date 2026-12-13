@@ -1,0 +1,83 @@
+import {Btn,Label,Theme,Item,Bus,Studio} from "../foundations/base.slint";
+import {ScrollView} from "std-widgets.slint";
+
+export component Sidebar inherits Rectangle{
+ in property<[Item]> nav;
+ in property<[Item]> pins;
+ in property<string> current;
+ in property<bool> dense;
+ in property<int> sessions;
+ private property<bool> small:root.width<100px;
+ background:Theme.sidebar;
+  Rectangle{x:parent.width - 1px;width:1px;background:Theme.edge;}
+  Btn{x:11px;y:16px;width:parent.width - 22px;height:36px;icon:@image-url("../../assets/icons/search.svg");left:!root.small;title:root.small?"":Theme.t("Поиск","Search");tip:Theme.t("Поиск","Search") + " · Ctrl+K";soft:true;clicked=>{Bus.act("palette","");}
+   if !root.small:Label{x:parent.width - 94px;width:81px;horizontal-alignment:right;text:"Ctrl K";font-size:12px;color:#969696;}
+  }
+  ScrollView{x:10px;y:68px;width:parent.width - 18px;height:divider.y - self.y - 2px;content-width:self.visible-width;
+   VerticalLayout{width:parent.width;spacing:2px;padding-right:3px;
+    for link[i] in root.nav:VerticalLayout{
+     if i==3:Rectangle{height:49px;
+      if !root.small:Label{x:13px;y:14px;height:32px;text:Theme.t("Папки","Folders");font-size:12px;font-weight:550;color:Theme.muted;}
+      Btn{x:root.small?(parent.width - self.width)/2:parent.width - 34px;y:13px;width:34px;height:32px;size:15px;icon:@image-url("../../assets/icons/plus.svg");tip:Theme.t("Создать папку","New folder");clicked=>{Bus.act("group","");}}
+     }
+     if link.id!="":Btn{title:root.small?"":link.title;tip:link.title;icon:link.pic;accent:link.id.starts-with("g:")?link.tint:link.id=="fav"?Theme.folder:Theme.hint;size:16px;text-size:13px;left:!root.small;active:root.current==link.id;height:root.dense?32px:36px;reserve:root.small?0px:26px;clicked=>{Bus.act("nav",link.id);}
+      changed over=>{if self.over{Bus.act("over",link.id);}}
+      right-clicked=>{if link.id.starts-with("g:"){Bus.act("folder-style",link.id);}}
+      if !root.small:Label{x:parent.width - 39px;width:27px;text:link.meta;color:Theme.muted;font-size:12px;horizontal-alignment:right;}
+     }
+    }
+    for item in [
+     {title:Theme.t("Подключения","Connections"),op:"",ic:@image-url("../../assets/icons/display.svg")},
+     {title:"SFTP",op:"sftp-hosts",ic:@image-url("../../assets/icons/folder.svg")},
+     {title:"RDP · VNC · X11",op:"graphics",ic:@image-url("../../assets/icons/display.svg")},
+     {title:Theme.t("Ключи SSH","SSH keys"),op:"keys",ic:@image-url("../../assets/icons/key.svg")},
+     {title:Theme.t("Терминал","Terminal"),op:"",ic:@image-url("../../assets/icons/terminal.svg")},
+     {title:Theme.t("Пространства","Workspaces"),op:"desk",ic:@image-url("../../assets/icons/split.svg")},
+     {title:Theme.t("Команды","Commands"),op:"quick",ic:@image-url("../../assets/icons/command.svg")},
+     {title:Theme.t("Темы терминала","Terminal themes"),op:"style",ic:@image-url("../../assets/icons/terminal.svg")},
+     {title:Theme.t("Профили Lua","Lua profiles"),op:"lua",ic:@image-url("../../assets/icons/lua.svg")}
+    ]:VerticalLayout{
+     if item.op=="":Rectangle{
+      height:root.small?15px:root.dense?32px:38px;
+      if root.small:Rectangle{width:24px;height:1px;background:#282828;}
+      if !root.small:Label{x:13px;y:7px;height:parent.height - 7px;text:item.title;font-size:12px;color:Theme.muted;font-weight:550;}
+     }
+     if item.op!="":Btn{
+      left:!root.small;title:root.small?"":item.title;tip:item.title;size:16px;text-size:13px;height:root.dense?32px:35px;
+      icon:item.ic;active:root.current==item.op;accent:item.op=="lua"?Theme.lua:item.op=="sftp-hosts"?Theme.folder:Theme.hint;
+      clicked=>{
+       if item.op=="quick"{Studio.anchor-x=self.absolute-position.x + self.width + 8px;Studio.anchor-y=self.absolute-position.y;}
+       Bus.act(item.op,"");
+      }
+     }
+    }
+    if root.pins.length>0:Rectangle{
+     height:root.small?15px:36px;
+     if root.small:Rectangle{width:24px;height:1px;background:Theme.edge;}
+     if !root.small:Label{x:13px;font-size:12px;color:Theme.muted;font-weight:550;text:Theme.t("Плагины","Plugins");}
+    }
+    for action in root.pins:Btn{
+     left:!root.small;title:root.small?"":action.title;tip:action.title+" · "+action.subtitle;
+     icon:action.pic;accent:Theme.primary;height:35px;size:16px;text-size:13px;
+     clicked=>{Bus.act("plugin-action",action.id);}
+    }
+   }
+  }
+  divider:=Rectangle{x:14px;y:footer.y - 8px;width:parent.width - 28px;height:1px;background:Theme.edge;}
+  footer:=VerticalLayout{
+   x:10px;y:parent.height - self.height - 10px;width:parent.width - 20px;height:self.preferred-height;spacing:2px;
+   Btn{height:36px;left:!root.small;active:root.current=="agents";
+    title:root.small?"":Theme.t("Агенты MCP","MCP agents");tip:Theme.t("Агенты MCP","MCP agents")+" · Ctrl+Shift+M";text-size:13px;
+    icon:@image-url("../../assets/icons/network.svg");size:16px;accent:Theme.lua;clicked=>{Bus.act("agents","");}
+   }
+   Btn{height:36px;reserve:root.small?0px:20px;left:!root.small;text-size:12px;title:root.small?"":self.tip;tip:Theme.t("Активные сеансы","Active sessions");icon:@image-url("../../assets/icons/pulse.svg");size:15px;accent:root.sessions>0?Theme.green:Theme.muted;
+    clicked=>{Studio.anchor-x=self.absolute-position.x + self.width + 8px;Studio.anchor-y=self.absolute-position.y;Bus.act("sessions","");}
+    if !root.small:Label{x:parent.width - 28px;width:24px;text:root.sessions;font-size:12px;color:Theme.muted;}
+   }
+   Btn{height:36px;left:!root.small;active:root.current=="settings";reserve:root.small?0px:52px;
+    title:root.small?"":Theme.t("Настройки","Settings");tip:Theme.t("Настройки","Settings")+" · Ctrl+,";text-size:13px;
+    icon:@image-url("../../assets/icons/settings.svg");size:16px;clicked=>{Bus.act("settings","");}
+    if !root.small:Label{x:parent.width - 60px;width:47px;horizontal-alignment:right;text:"Ctrl+,";font-size:12px;color:Theme.muted;}
+   }
+  }
+ }

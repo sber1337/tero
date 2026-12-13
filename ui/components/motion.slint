@@ -1,0 +1,108 @@
+import {Theme} from "../foundations/base.slint";
+
+// Coordinates use the SVG viewBox, with the origin at its centre.
+component Satellite inherits Rectangle {
+    in property<length> unit;
+    in property<angle> phase;
+    in property<angle> tilt;
+    in property<float> rx;
+    in property<float> ry;
+    in property<float> diameter;
+    in property<float> occluder;
+    private property<float> u: rx * Math.cos(phase);
+    private property<float> v: ry * Math.sin(phase);
+    Rectangle {
+        x: (parent.width - self.width) / 2 + unit * (u * Math.cos(tilt) - v * Math.sin(tilt));
+        y: (parent.height - self.height) / 2 + unit * (u * Math.sin(tilt) + v * Math.cos(tilt));
+        width: max(2px, diameter * unit);
+        height: self.width;
+        border-radius: self.width / 2;
+        background: #f3f3f3;
+        visible: v >= 0 || u * u + v * v > occluder * occluder;
+    }
+}
+
+export component Artwork inherits Rectangle {
+    in property<string> scene: "empty";
+    private property<bool> globe: scene == "planet";
+    private property<bool> landscape: scene == "terrain";
+    private property<length> unit: globe ? min(self.width / 338, self.height / 200)
+                                       : min(self.width / 290, self.height / 108);
+    preferred-width: globe ? 260px : landscape ? 190px : 220px;
+    preferred-height: globe ? 155px : landscape ? 74px : 82px;
+    clip: true;
+
+    // The dot mesh is cached by the renderer. Only the small markers advance.
+    // All periods divide four minutes, so the clock wraps without a jump.
+    private property<duration> elapsed;
+    private property<bool> entered;
+    init => { root.entered = !Theme.motion; }
+    Timer {
+        running: Theme.motion && root.visible && (!root.landscape || !root.entered) && root.unit > 0px;
+        interval: !root.entered ? 10ms : root.globe ? 50ms : 125ms;
+        triggered => {
+            if !root.entered { root.entered = true; }
+            else { root.elapsed = mod(root.elapsed + self.interval, 240s); }
+        }
+    }
+
+    opacity: entered || !Theme.motion ? 1 : 0.3;
+    animate opacity { duration: Theme.speed; easing: ease-out; }
+    Image {
+        width: parent.width;
+        height: parent.height;
+        image-fit: root.landscape ? cover : contain;
+        source: root.globe ? @image-url("../../assets/illustrations/planet.svg")
+               : root.landscape ? @image-url("../../assets/illustrations/terrain.svg")
+               : @image-url("../../assets/illustrations/rings.svg");
+    }
+    if globe: Rectangle {
+        Satellite {
+            unit: root.unit; rx: 146; ry: 25; tilt: -20deg;
+            phase: 136deg - 360deg * (root.elapsed / 30s);
+            diameter: 6.2; occluder: 78;
+        }
+        Satellite {
+            unit: root.unit; rx: 146; ry: 25; tilt: -20deg;
+            phase: 38deg - 360deg * (root.elapsed / 40s);
+            diameter: 4; occluder: 78;
+        }
+        Satellite {
+            unit: root.unit; rx: 125; ry: 41; tilt: 27deg;
+            phase: 241deg + 360deg * (root.elapsed / 48s);
+            diameter: 4; occluder: 78;
+        }
+        Rectangle {
+            private property<float> pulse: Theme.motion ? mod(root.elapsed, 5s) / 5s : 0;
+            x: (parent.width - self.width) / 2 - 18 * root.unit;
+            y: (parent.height - self.height) / 2 - 47 * root.unit;
+            width: (14 + pulse * 17) * root.unit;
+            height: self.width;
+            border-radius: self.width / 2;
+            border-color: #ffffff.with-alpha(0.86 * (1 - pulse));
+            border-width: 1px;
+        }
+    }
+    if !globe && !landscape: Rectangle {
+        Satellite {
+            unit: root.unit; rx: 109; ry: 24; tilt: -13deg;
+            phase: 39deg - 9deg * Math.cos(360deg * (root.elapsed / 10s));
+            diameter: 5.2;
+        }
+        Image {
+            width: root.unit * 72;
+            height: self.width;
+            image-fit: contain;
+            source: root.scene == "servers" ? @image-url("../../assets/illustrations/scene-servers.svg")
+                  : root.scene == "folder" ? @image-url("../../assets/illustrations/scene-folder.svg")
+                  : root.scene == "terminal" ? @image-url("../../assets/illustrations/scene-terminal.svg")
+                  : root.scene == "key" ? @image-url("../../assets/illustrations/scene-key.svg")
+                  : root.scene == "gear" ? @image-url("../../assets/illustrations/scene-gear.svg")
+                  : root.scene == "search" ? @image-url("../../assets/illustrations/scene-search.svg")
+                  : root.scene == "transfer" ? @image-url("../../assets/illustrations/scene-transfer.svg")
+                  : root.scene == "alert" ? @image-url("../../assets/illustrations/scene-alert.svg")
+                  : root.scene == "success" ? @image-url("../../assets/illustrations/scene-success.svg")
+                  : @image-url("../../assets/illustrations/scene-empty.svg");
+        }
+    }
+}

@@ -1,0 +1,264 @@
+import {Wallpaper} from "pane.slint";
+import {Theme,Label,Btn,Pic,Item,Bus,Studio} from "../foundations/base.slint";
+import {ListView,ScrollView} from "std-widgets.slint";
+
+export struct GuideBlock { content:string, heading:bool, code:bool }
+export global Mcp {
+    in-out property<string> section:"log";
+    in-out property<[Item]> plugins;
+    in-out property<int> enabled-count;
+    in-out property<bool> wall-loading;
+    in-out property<string> document;
+    in-out property<string> filename;
+    in-out property<[GuideBlock]> blocks;
+    in-out property<bool> online;
+    in-out property<bool> stdio;
+    in-out property<string> endpoint;
+    in-out property<string> uptime;
+    in-out property<string> running;
+    in-out property<int> pending;
+    in-out property<int> done;
+    in-out property<int> failed;
+    in-out property<int> denied;
+    out property<int> total:done + failed + denied;
+    in-out property<string> calls;
+    in-out property<string> errors;
+    in-out property<[Item]> grants;
+    in-out property<[Item]> activity;
+    in-out property<bool> filtered;
+    in-out property<string> query;
+    in-out property<bool> failed-only;
+}
+component Mark inherits Pic {
+    in property<Item> data;
+    source:data.pic.width>0?data.pic:@image-url("../../assets/icons/key.svg");
+    tint:data.auth=="claude"?#e58f70:data.auth=="googlegemini"?#91adff:data.pic.width>0?#ececec:#aaa;
+}
+component Stat inherits Rectangle {
+    in property<string> title;
+    in property<string> value;
+    in property<color> tone:Theme.ink;
+    Label{x:13px;y:5px;width:parent.width - 18px;height:20px;text:root.title;color:Theme.hint;font-size:12px;}
+    Label{x:13px;y:25px;width:parent.width - 18px;height:28px;text:root.value;color:root.tone;font-size:20px;font-weight:600;}
+}
+component Empty inherits Rectangle {
+    in property<image> symbol;
+    in property<string> title;
+    in property<string> detail;
+    VerticalLayout{alignment:center;spacing:9px;
+        Rectangle{height:42px;
+            Rectangle{width:42px;height:42px;background:#171717;border-radius:21px;
+                Pic{source:root.symbol;width:21px;height:21px;}
+            }
+        }
+        Label{height:22px;text:root.title;font-size:15px;font-weight:600;horizontal-alignment:center;}
+        Text{text:root.detail;wrap:word-wrap;color:Theme.hint;font-size:13px;horizontal-alignment:center;}
+    }
+}
+
+component Resources inherits Rectangle {
+    private property<bool> docs:Mcp.section=="docs";
+    private property<bool> reading:root.docs&&Mcp.document!="";
+    private property<bool> small:root.width<595px;
+    Rectangle{y:0px;height:1px;background:Theme.edge;}
+    if root.reading:Btn{x:0px;y:13px;width:32px;height:32px;icon:@image-url("../../assets/icons/back.svg");tip:Theme.t("К списку","All guides");clicked=>{Mcp.document="";}}
+    private property<length> reset-width:Mcp.enabled-count>0?(root.width<680px?36px:147px) + 8px:0px;
+    private property<length> sample-width:root.width<520px?36px:134px;
+    Label{x:root.reading?42px:5px;y:10px;height:38px;width:parent.width - self.x - (root.reading&&root.small?84px:root.reading?256px:root.docs?0px:170px + root.reset-width + root.sample-width);
+        font-size:16px;font-weight:600;text:root.reading?Mcp.filename:root.docs?Theme.t("Справка для ИИ","Agent guides"):Theme.t("Плагины","Plugins");}
+    if root.reading:HorizontalLayout{x:parent.width - self.width;y:12px;width:root.small?78px:248px;height:34px;spacing:6px;
+        Btn{soft:true;title:root.small?"":self.tip;tip:Theme.t("Копировать","Copy");text-size:13px;icon:@image-url("../../assets/icons/copy.svg");clicked=>{Bus.act("plugin-copy",Mcp.document);}}
+        Btn{soft:true;title:root.small?"":self.tip;tip:Theme.t("Скачать","Download");text-size:13px;icon:@image-url("../../assets/icons/download.svg");clicked=>{Bus.act("plugin-doc",Mcp.document);}}
+    }
+    if !root.docs&&Mcp.enabled-count>0:Btn{
+        x:parent.width - self.width - 162px;y:12px;width:root.reset-width - 8px;height:34px;soft:true;
+        icon:@image-url("../../assets/icons/close.svg");text-size:13px;
+        title:root.width<680px?"":self.tip;tip:Theme.t("Отключить все","Disable all");
+        clicked=>{Bus.act("plugin-reset","");}
+    }
+    if !root.docs:Btn{x:parent.width - 162px - root.reset-width - self.width;y:12px;width:root.sample-width;height:34px;soft:true;text-size:13px;icon:@image-url("../../assets/icons/command.svg");title:root.width<520px?"":"Ctrl+C / Ctrl+V";tip:Theme.t("Сочетания Windows","Windows shortcuts");clicked=>{Bus.act("plugin-windows","");}}
+    if !root.docs:Btn{x:parent.width - 154px;y:12px;width:154px;height:34px;light:true;text-size:13px;icon:@image-url("../../assets/icons/plus.svg");title:Theme.t("Создать плагин","New plugin");clicked=>{Bus.act("plugin-edit","");}}
+    if root.reading:ScrollView{x:4px;y:58px;width:parent.width - 6px;height:parent.height - self.y;content-width:self.visible-width;
+        VerticalLayout{width:parent.width;alignment:start;padding-right:14px;padding-bottom:14px;spacing:14px;
+            for block in Mcp.blocks:Rectangle{
+                private property<length> inset:block.code?14px:0px;
+                background:block.code?Theme.panel:transparent;border-radius:Theme.radius;
+                height:content.preferred-height + self.inset*2;
+                content:=TextInput{
+                    x:parent.inset;y:parent.inset;width:parent.width - self.x*2;height:self.preferred-height;
+                    read-only:true;single-line:false;wrap:word-wrap;text:block.content;
+                    color:block.heading?Theme.ink:block.code?#d3d9f5:#ccc;
+                    font-family:block.code?"Cascadia Mono":"Segoe UI Variable";font-size:block.heading?17px:block.code?13px:14px;
+                    font-weight:block.heading?610:400;selection-background-color:#444;
+                }
+            }
+        }
+    }
+    if root.docs&&!root.reading:ScrollView{y:56px;height:parent.height - self.y;content-width:self.visible-width;
+        VerticalLayout{width:parent.width;alignment:start;padding-right:6px;
+            for d in [
+                {id:"lua",title:Theme.t("Профили Lua для агентов","Lua profiles for agents"),name:Theme.t("LUA-AGENTS.ru.md","LUA-AGENTS.md"),ic:@image-url("../../assets/icons/lua.svg")},
+                {id:"mcp",title:Theme.t("Инструменты и права MCP","MCP tools and permissions"),name:Theme.t("MCP.ru.md","MCP.md"),ic:@image-url("../../assets/icons/network.svg")},
+                {id:"plugins",title:Theme.t("Разработка плагинов","Writing plugins"),name:Theme.t("PLUGINS.ru.md","PLUGINS.md"),ic:@image-url("../../assets/icons/branch.svg")},
+                {id:"crimson",title:Theme.t("Пример плагина Crimson","Crimson plugin example"),name:"crimson.plugin.lua",ic:@image-url("../../assets/icons/lua.svg")},
+                {id:"windows-keys",title:Theme.t("Сочетания Windows в терминале","Windows shortcuts in the terminal"),name:"windows-keys.plugin.lua",ic:@image-url("../../assets/icons/command.svg")},
+                {id:"profiles",title:Theme.t("Настройка терминала","Terminal settings"),name:Theme.t("PROFILES.ru.md","PROFILES.md"),ic:@image-url("../../assets/icons/terminal.svg")},
+                {id:"example",title:Theme.t("Пример раскладки","Layout example"),name:"tiles.lua",ic:@image-url("../../assets/icons/split.svg")}
+            ]:Rectangle{height:60px;
+                Btn{x:0px;width:parent.width - 84px;height:56px;left:true;icon:d.ic;accent:Theme.lua;tip:d.title;clicked=>{Bus.act("plugin-read",d.id);}
+                    Label{x:45px;y:7px;height:22px;width:parent.width - 55px;text:d.title;font-weight:550;}
+                    Label{x:45px;y:29px;height:19px;width:parent.width - 55px;text:d.name;font-size:12px;color:Theme.hint;}
+                }
+                Btn{x:parent.width - 78px;width:36px;height:36px;icon:@image-url("../../assets/icons/copy.svg");tip:Theme.t("Копировать","Copy");clicked=>{Bus.act("plugin-copy",d.id);}}
+                Btn{x:parent.width - 38px;width:36px;height:36px;icon:@image-url("../../assets/icons/download.svg");tip:Theme.t("Скачать","Download");clicked=>{Bus.act("plugin-doc",d.id);}}
+            }
+        }
+    }
+    if !root.docs&&Mcp.plugins.length==0:Empty{x:16px;y:55px;width:parent.width - 32px;height:parent.height - self.y;
+        symbol:@image-url("../../assets/icons/branch.svg");title:Theme.t("Плагинов пока нет","No plugins yet");
+        detail:Theme.t("Откройте «Ctrl+C / Ctrl+V» для сочетаний Windows или создайте плагин с собственной темой и действиями.","Open Ctrl+C / Ctrl+V for Windows shortcuts or create a plugin with your own theme and actions.");}
+    private property<bool> preview:!root.docs&&Mcp.enabled-count>0;
+    if root.preview:Rectangle{
+        y:56px;height:80px;background:Studio.bg;border-radius:Theme.radius;clip:true;
+        border-width:1px;border-color:Theme.edge;
+        if Studio.wall-opacity>0:Wallpaper{}
+        Label{x:17px;y:15px;height:22px;width:parent.width - 206px;text:"tero  ~/workspace";font-family:"Cascadia Mono";font-size:13px;color:Studio.fg;}
+        Label{x:17px;y:40px;height:22px;text:"❯";color:Studio.caret;font-family:"Cascadia Mono";font-size:15px;}
+        Rectangle{x:35px;y:44px;width:2px;height:15px;background:Studio.caret;}
+        if Studio.wall-image:HorizontalLayout{
+            x:parent.width - self.width - 12px;width:Studio.wallpaper.width>0?189px:149px;height:34px;spacing:5px;
+            Btn{light:true;icon:@image-url("../../assets/icons/file-image.svg");title:Mcp.wall-loading?Theme.t("Загрузка…","Loading…"):Theme.t("Выбрать обои","Set wallpaper");text-size:13px;clicked=>{Bus.act("plugin-wallpaper","");}}
+            if Studio.wallpaper.width>0:Btn{width:34px;soft:true;icon:@image-url("../../assets/icons/close.svg");tip:Theme.t("Убрать обои","Clear wallpaper");clicked=>{Bus.act("plugin-clear-image","");}}
+        }
+    }
+    if !root.docs:ListView{y:root.preview?146px:56px;height:parent.height - self.y;
+        for p in Mcp.plugins:Btn{height:60px;left:true;accent:p.tint;active:p.chosen;icon:@image-url("../../assets/icons/branch.svg");tip:p.title;clicked=>{Bus.act("plugin-view",p.id);}
+            Label{x:46px;y:6px;height:22px;width:parent.width - 164px;text:p.title;font-weight:600;}
+            Label{x:46px;y:29px;height:19px;width:parent.width - 88px;text:p.subtitle;color:Theme.hint;font-size:12px;}
+            if p.chosen:Label{x:parent.width - 116px;width:78px;text:Theme.t("Включён","Enabled")+" · "+p.state;color:Theme.green;font-size:12px;horizontal-alignment:right;}
+            Pic{x:parent.width - 30px;source:@image-url("../../assets/icons/chevron-right.svg");}
+        }
+    }
+}
+
+export component McpScreen inherits Rectangle {
+    background:Theme.canvas;clip:true;
+    private property<bool> narrow:root.width<700px;
+    private property<bool> dashboard:Mcp.section=="log"||Mcp.section=="keys";
+    TouchArea{}
+    private property<bool> compact:root.width<815px;
+    private property<length> margin:compact?12px:20px;
+    private property<length> left:narrow?root.width - root.margin*2:clamp(root.width * 0.28,205px,324px);
+    private property<length> list-top:206px;
+    Rectangle{x:root.margin;y:12px;width:parent.width - root.margin*2;height:72px;
+        Pic{x:4px;y:9px;source:@image-url("../../assets/icons/network.svg");tint:Theme.lua;}
+        Label{x:32px;y:0px;height:36px;text:Theme.t("Агенты MCP","MCP agents");font-size:19px;font-weight:620;}
+        if !root.compact:Rectangle{x:167px;y:5px;width:128px;height:26px;border-radius:13px;background:Mcp.online?#0e2118:#161616;
+            Rectangle{x:10px;width:6px;height:6px;border-radius:4px;background:Mcp.online?Theme.green:#777;}
+            Label{x:23px;font-size:12px;color:Mcp.online?Theme.green:Theme.hint;text:Mcp.online?Theme.t("HTTP запущен","HTTP running"):Theme.t("HTTP выключен","HTTP stopped");}
+        }
+        HorizontalLayout{x:0px;y:37px;width:parent.width;height:30px;alignment:start;spacing:5px;
+            Label{text:Mcp.endpoint;font-family:"Cascadia Mono";font-size:12px;color:Theme.hint;}
+            Btn{width:30px;size:15px;icon:@image-url("../../assets/icons/copy.svg");tip:Theme.t("Скопировать адрес","Copy URL");clicked=>{Bus.act("agent-url","");}}
+            Label{text:(Mcp.stdio?Theme.t("stdio включён","stdio enabled"):Theme.t("stdio выключен","stdio disabled")) + (Mcp.online?"    ·    "+Mcp.uptime:"");color:Theme.muted;font-size:12px;}
+        }
+        HorizontalLayout{x:parent.width - self.width;y:0px;width:172px;height:34px;spacing:6px;
+            Btn{width:34px;soft:true;icon:@image-url("../../assets/icons/settings.svg");tip:Theme.t("Настройки MCP","MCP settings");clicked=>{Bus.act("agent-settings","");}}
+            Btn{width:132px;light:!Mcp.online;soft:Mcp.online;text-size:13px;
+                title:Mcp.online?Theme.t("Остановить HTTP","Stop HTTP"):Theme.t("Запустить HTTP","Start HTTP");
+                clicked=>{Bus.act("agent-server","");}}
+        }
+    }
+    HorizontalLayout{x:root.margin;y:84px;height:34px;width:min(parent.width - 2*root.margin,root.narrow?438px:366px);spacing:4px;
+        Btn{active:Mcp.section=="log"||(!root.narrow&&root.dashboard);title:Theme.t("Журнал","Activity");text-size:13px;
+            icon:@image-url("../../assets/icons/pulse.svg");size:16px;clicked=>{Mcp.section="log";}}
+        if root.narrow:Btn{active:Mcp.section=="keys";title:Theme.t("Ключи","Keys");text-size:13px;
+            icon:@image-url("../../assets/icons/key.svg");size:16px;clicked=>{Mcp.section="keys";}}
+        Btn{active:Mcp.section=="plugins";title:Theme.t("Плагины","Plugins");text-size:13px;
+            icon:@image-url("../../assets/icons/branch.svg");size:16px;clicked=>{Mcp.section="plugins";}}
+        Btn{active:Mcp.section=="docs";title:Theme.t("Справка","Guides");text-size:13px;
+            icon:@image-url("../../assets/icons/file-document.svg");size:16px;clicked=>{Mcp.section="docs";}}
+    }
+    if !root.dashboard:Resources{x:root.margin;y:132px;width:parent.width - self.x*2;height:parent.height - self.y - root.margin;}
+    if root.dashboard:Rectangle{x:root.margin;y:132px;width:parent.width - root.margin*2;height:60px;background:Theme.panel;border-radius:12px;
+        HorizontalLayout{
+            Stat{title:root.width<560px?Theme.t("Запросы","Requests"):Theme.t("Запросы за сеанс","Session requests");value:Mcp.calls;}
+            Stat{title:Theme.t("В работе","Running");value:Mcp.running;}
+            Stat{title:root.width<560px?Theme.t("Ожидают","Pending"):Theme.t("Ждут решения","Pending");value:Mcp.pending;tone:Mcp.pending>0?#efbd69:Theme.ink;}
+            Stat{title:root.width<560px?Theme.t("Неудачные","Failures"):Theme.t("Ошибки и отказы","Failed or denied");value:Mcp.errors;tone:Mcp.errors!="0"?Theme.red:Theme.ink;}
+        }
+    }
+    if root.dashboard&&(!root.narrow||Mcp.section=="keys"):Rectangle{x:root.margin;y:root.list-top;height:parent.height - self.y - root.margin;width:root.left;
+        if !root.narrow:Rectangle{x:parent.width - 1px;width:1px;background:Theme.edge;}
+        Label{x:6px;y:0px;width:new-key.x - self.x - 6px;height:32px;text:Theme.t("Ключи","Keys")+"  "+Mcp.grants.length;font-weight:610;font-size:15px;}
+        new-key:=Btn{x:parent.width - self.width - 10px;y:0px;width:root.compact&&!root.narrow?34px:114px;height:32px;icon:@image-url("../../assets/icons/plus.svg");size:15px;soft:true;text-size:13px;
+            tip:Theme.t("Новый ключ","New key");title:root.compact&&!root.narrow?"":self.tip;clicked=>{Bus.act("agent-add","");}}
+        if Mcp.grants.length==0:Empty{x:13px;y:60px;width:parent.width - 26px;height:parent.height - 70px;
+            symbol:@image-url("../../assets/icons/key.svg");title:Theme.t("Нет ключей","No keys yet");
+            detail:Theme.t("Создайте ключ и выберите права агента.","Create a key and choose the agent’s permissions.");}
+        ListView{x:0px;y:42px;width:parent.width - 9px;height:parent.height - 44px;
+            for a in Mcp.grants:Rectangle{height:root.compact?72px:66px;
+                Rectangle{height:parent.height - 4px;border-radius:11px;background:a.chosen?#202020:hit.has-hover?Theme.select:transparent;
+                    border-width:1px;border-color:key.has-focus?#858585:transparent;
+                    animate background{duration:Theme.feedback;}
+                    function select(){Bus.act("agent-filter",a.id);Mcp.section="log";}
+                    accessible-role:button;accessible-label:a.title;accessible-action-default=>{select();}
+                    key:=FocusScope{key-pressed(e)=>{if e.text==Key.Return||e.text==" "{parent.select();return accept;}return reject;}}
+                    Mark{x:10px;y:10px;data:a;} if a.mark:Rectangle{x:16px;y:35px;width:6px;height:6px;border-radius:3px;background:Theme.green;}
+                    Label{x:39px;y:8px;height:21px;width:parent.width - 88px;text:a.title;font-weight:600;}
+                    Label{x:39px;y:30px;height:root.compact?34px:22px;width:parent.width - 50px;text:a.subtitle;color:Theme.hint;font-size:12px;
+                        wrap:root.compact?word-wrap:no-wrap;vertical-alignment:top;}
+                    hit:=TouchArea{mouse-cursor:pointer;clicked=>{key.focus();parent.select();}}
+                    Btn{x:parent.width - 40px;y:3px;width:34px;height:32px;icon:@image-url("../../assets/icons/more.svg");tip:Theme.t("Управление ключом","Manage key");clicked=>{Bus.act("agent-view",a.id);}}
+                }
+            }
+        }
+    }
+    if root.dashboard&&(!root.narrow||Mcp.section=="log"):Rectangle{x:root.narrow?root.margin:root.margin + root.left + 12px;y:root.list-top;height:parent.height - self.y - root.margin;width:parent.width - self.x - root.margin;
+        Label{x:4px;y:0px;height:32px;width:find.x - 8px;text:Theme.t("Журнал","Activity")+"  "+Mcp.activity.length;font-weight:610;font-size:15px;}
+        find:=Rectangle{x:parent.width - self.width - 80px;width:min(parent.width - 190px,308px);y:0px;height:32px;border-width:1px;border-color:input.has-focus?#777:Theme.edge;background:Theme.field;border-radius:9px;
+            Pic{x:9px;width:15px;height:15px;source:@image-url("../../assets/icons/search.svg");}
+            if Mcp.query=="":Label{x:31px;width:parent.width - 36px;text:parent.width<195px?Theme.t("Поиск","Search"):Theme.t("Агент, ключ, действие","Agent, key, action");font-size:12px;color:#929292;}
+            input:=TextInput{x:31px;width:parent.width - 60px;height:parent.height;vertical-alignment:center;color:Theme.ink;single-line:true;font-size:13px;text<=>Mcp.query;accessible-label:Theme.t("Поиск по журналу","Search activity");
+                edited=>{Bus.act("agent-search",self.text);}
+            }
+            if Mcp.query!="":Btn{x:parent.width - 28px;width:26px;height:28px;size:13px;tip:Theme.t("Сбросить поиск","Clear search");icon:@image-url("../../assets/icons/close.svg");clicked=>{Bus.act("agent-search","");}}
+        }
+        Btn{x:parent.width - 74px;y:0px;width:34px;height:32px;active:Mcp.failed-only;accent:Mcp.failed-only?Theme.red:Theme.hint;icon:@image-url("../../assets/icons/pulse.svg");tip:Theme.t("Только ошибки и отказы","Failed and denied only");clicked=>{Bus.act("agent-failures","");}}
+        Btn{x:parent.width - 36px;y:0px;width:34px;height:32px;active:Mcp.filtered;icon:@image-url("../../assets/icons/key.svg");tip:Theme.t("Все ключи","All keys");clicked=>{Bus.act("agent-filter","");}}
+        if Mcp.activity.length==0:Empty{x:18px;y:48px;width:parent.width - 36px;height:parent.height - (root.narrow&&Mcp.grants.length==0?92px:58px);
+            private property<bool> filtered:Mcp.filtered||Mcp.failed-only||Mcp.query!="";
+            symbol:@image-url("../../assets/icons/pulse.svg");title:self.filtered?Theme.t("Нет совпадений","No matches"):Theme.t("Запросов пока нет","No requests yet");
+            detail:self.filtered?Theme.t("Измените условия поиска.","Try changing the filters."):Theme.t("Здесь появятся действия агентов и их результаты.","Agent actions and results will appear here.");}
+        if root.narrow&&Mcp.grants.length==0&&Mcp.activity.length==0:Btn{
+            y:parent.height - 36px;width:130px;height:34px;text-size:13px;soft:true;title:Theme.t("Новый ключ","New key");
+            icon:@image-url("../../assets/icons/plus.svg");clicked=>{Bus.act("agent-add","");}
+        }
+        if Mcp.total>0:Rectangle{x:6px;y:parent.height - 35px;width:parent.width - 12px;height:35px;
+            Rectangle{y:2px;height:3px;clip:true;border-radius:2px;
+                Rectangle{x:0px;width:parent.width * Mcp.done/max(1,Mcp.total);background:Theme.green;}
+                Rectangle{x:parent.width * Mcp.done/max(1,Mcp.total);width:parent.width * Mcp.denied/max(1,Mcp.total);background:#efbd69;}
+                Rectangle{x:parent.width - self.width;width:parent.width * Mcp.failed/max(1,Mcp.total);background:Theme.red;}
+            }
+            HorizontalLayout{y:8px;height:27px;spacing:5px;
+                Label{text:Theme.t("Готово","Done")+"  "+Mcp.done;color:Theme.green;font-size:12px;}
+                Label{text:Theme.t("Отклонено","Denied")+"  "+Mcp.denied;color:#efbd69;horizontal-alignment:center;font-size:12px;}
+                Label{text:Theme.t("Ошибки","Failed")+"  "+Mcp.failed;color:Mcp.failed>0?Theme.red:Theme.hint;horizontal-alignment:right;font-size:12px;}
+            }
+        }
+        ListView{x:0px;y:42px;width:parent.width;height:parent.height - (Mcp.total>0?84px:44px);
+            for a[i] in Mcp.activity:Rectangle{height:60px;
+                private property<length> meta-width:104px;
+                background:log-hit.has-hover?Theme.select:transparent;border-radius:9px;
+                accessible-role:button;accessible-label:a.title+" "+a.subtitle;accessible-action-default=>{Bus.act("agent-detail",i);}
+                Mark{x:9px;data:a;}
+                Label{x:37px;y:8px;width:parent.width - parent.meta-width - 52px;height:20px;text:a.title;font-size:14px;font-weight:560;}
+                Label{x:37px;y:30px;width:parent.width - parent.meta-width - 52px;height:19px;text:a.subtitle;color:Theme.hint;font-size:12px;}
+                result:=Label{x:parent.width - self.width - 8px;y:8px;width:min(self.preferred-width,parent.meta-width - 12px);height:20px;horizontal-alignment:right;text:a.meta;font-size:12px;color:a.state==1?Theme.green:a.state==2?Theme.red:a.state==4?Theme.hint:Theme.amber;}
+                Pic{x:result.x - 18px;y:11px;width:14px;height:14px;tint:result.color;source:a.state==1?@image-url("../../assets/icons/state-ok.svg"):a.state==2?@image-url("../../assets/icons/state-error.svg"):a.state==5?@image-url("../../assets/icons/state-deny.svg"):@image-url("../../assets/icons/clock.svg");}
+                Label{x:parent.width - parent.meta-width - 8px;y:30px;width:parent.meta-width;height:19px;horizontal-alignment:right;text:a.detail;font-size:12px;color:Theme.muted;}
+                log-hit:=TouchArea{mouse-cursor:pointer;clicked=>{Bus.act("agent-detail",i);}}
+            }
+        }
+    }
+}

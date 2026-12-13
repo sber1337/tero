@@ -1,0 +1,221 @@
+import {Artwork} from "../components/motion.slint";
+import {Btn,Pic,Label,Bus,Theme,Field,Studio,StatusIcon} from "../foundations/base.slint";
+import {ScrollView} from "std-widgets.slint";
+
+export global Draft {
+    in-out property<int> language;
+    in-out property<bool> mask;
+    in-out property<bool> motion;
+    in-out property<bool> dirty;
+    in-out property<string> geo;
+    in-out property<string> font;
+    in-out property<string> size;
+    in-out property<string> spacing;
+    in-out property<string> history;
+    in-out property<int> theme;
+    in-out property<int> cursor;
+    in-out property<string> live;
+    in-out property<string> poll;
+    in-out property<string> threshold;
+    in-out property<string> webhook;
+    in-out property<string> signing-key;
+}
+
+component Group inherits Rectangle {
+    border-width:1px;border-color:#212121;background:Theme.panel;border-radius:15px;
+    height:rows.preferred-height + 6px;
+    rows:=VerticalLayout{x:1px;y:3px;width:parent.width - 2px;height:parent.height - 6px;alignment:start;@children}
+}
+component Setting inherits Rectangle {
+    in property<string> title;
+    in property<bool> first;
+    height:root.width<450px?44px:50px;
+    if !first:Rectangle{y:0;width:parent.width - 34px;height:1px;background:#1f1f1f;}
+    Label{x:16px;width:parent.width * 0.5 - 24px;height:parent.height - 8px;text:root.title;font-weight:500;wrap:word-wrap;overflow:clip;}
+    @children
+}
+component Section inherits Label {
+    height:28px;font-size:13px;font-weight:600;color:#b9b9b9;
+}
+component Switch inherits Rectangle {
+    in-out property<bool> checked;
+    in property<string> name;
+    width:42px;height:30px;
+    accessible-role:checkbox;accessible-label:name;accessible-checked:checked;
+    function toggle(){root.checked=!root.checked;Draft.dirty=true;}
+    accessible-action-default=>{toggle();}
+    keys:=FocusScope{key-pressed(e)=>{if e.text==" "||e.text==Key.Return{root.toggle();return accept;}return reject;}}
+    Rectangle{width:37px;height:22px;border-radius:11px;
+        border-width:1px;border-color:keys.has-focus?#aaa:transparent;
+        background:root.checked?#f2f2f2:touch.has-hover?#505050:#343434;
+        animate background{duration:Theme.feedback;}
+        Rectangle{x:root.checked?18px:3px;width:16px;height:16px;border-radius:8px;
+            background:root.checked?Theme.surface:#dadada;
+            animate x{duration:Theme.speed;easing:ease-out;}
+        }
+    }
+    touch:=TouchArea{mouse-cursor:pointer;clicked=>{root.toggle();}}
+}
+component Choice inherits Rectangle {
+    in property<[string]> options;
+    in-out property<int> index;
+    height:34px;border-radius:Theme.radius;background:Theme.field;border-color:#272727;border-width:1px;
+    HorizontalLayout{
+        padding:3px;spacing:2px;
+        for text[i] in root.options:Rectangle{
+            background:i==root.index?#292929:touch.has-hover?Theme.select:transparent;
+            border-radius:7px;border-width:1px;border-color:key.has-focus?#858585:i==root.index?#383838:transparent;
+            animate background{duration:Theme.feedback;}
+            function select(){root.index=i;Draft.dirty=true;}
+            accessible-role:button;accessible-label:text;accessible-action-default=>{select();}
+            key:=FocusScope{key-pressed(e)=>{if e.text==Key.Return||e.text==" "{parent.select();return accept;}return reject;}}
+            Label{text:text;font-size:13px;horizontal-alignment:center;color:i==root.index?Theme.ink:Theme.hint;font-weight:i==root.index?600:450;}
+            touch:=TouchArea{mouse-cursor:pointer;clicked=>{parent.select();}}
+        }
+    }
+}
+component Entry inherits Rectangle {
+    in-out property<string> value;
+    in property<string> hint;
+    in property<string> name;
+    in property<bool> secret;
+    in property<bool> browse;
+    height:34px;border-radius:9px;background:Theme.field;border-width:1px;border-color:editor.has-focus?#858585:#2a2a2a;
+    clip:true;forward-focus:editor;
+    if editor.text=="":Label{x:11px;width:editor.width;text:root.hint;color:Theme.muted;font-size:13px;}
+    editor:=TextInput{
+        x:11px;width:parent.width - (root.browse?49px:22px);height:parent.height - 4px;
+        color:Theme.ink;single-line:true;vertical-alignment:center;input-type:root.secret?password:text;
+        accessible-label:root.name;text<=>root.value;edited=>{Draft.dirty=true;}
+    }
+    if root.browse:Btn{x:parent.width - 36px;width:34px;height:32px;size:16px;icon:@image-url("../../assets/icons/folder.svg");tip:Theme.t("Выбрать файл","Choose file");clicked=>{Bus.act("geo-file","");}}
+}
+component PrefLink inherits Btn {
+    in property<string> page;
+    in property<string> target;
+    left:self.width>=100px;title:self.left?self.tip:"";active:page==target;accent:target=="keys"?Theme.folder:target=="monitor"?Theme.green:Theme.hint;height:36px;size:17px;
+    clicked=>{Bus.act(root.target,"");}
+}
+component General inherits VerticalLayout{
+    spacing:9px;
+    Section{text:Theme.t("Интерфейс","Interface");}
+    Group{
+        Setting{title:Theme.t("Язык","Language");first:true;
+            Choice{x:parent.width - self.width - 16px;width:min(196px,parent.width * 0.5);options:["Русский","English"];index<=>Draft.language;}
+        }
+        Setting{title:Theme.t("Анимации","Animations");
+            Switch{x:parent.width - 56px;name:parent.title;checked<=>Draft.motion;}
+        }
+    }
+    Section{text:Theme.t("Приватность","Privacy");}
+    Group{
+        Setting{title:Theme.t("Скрывать IP в каталоге","Hide IPs in catalog");first:true;
+            Switch{x:parent.width - 56px;name:parent.title;checked<=>Draft.mask;}
+        }
+    }
+    Section{text:Theme.t("Определение страны","Country detection");}
+    Group{
+        Setting{title:Theme.t("Локальная база GeoIP","Local GeoIP database");first:true;
+            Entry{x:parent.width - self.width - 16px;width:parent.width * 0.46;value<=>Draft.geo;hint:Theme.t("Выберите .mmdb","Choose a .mmdb file");name:parent.title;browse:true;}
+        }
+    }
+}
+component Appearance inherits VerticalLayout{
+    spacing:8px;
+    preview:=Rectangle{
+        height:max(root.width < 450px ? 90px : 112px, preview.pt * 3.9 + preview.gap * 2 + 16px);
+        background:Studio.bg;border-radius:15px;border-width:1px;border-color:#252525;clip:true;
+        private property<length> pt:clamp(Draft.size.to-float(),9,40)*1px;
+        private property<length> gap:clamp(Draft.spacing.to-float(),0,16)*1px;
+        private property<color> ink:Studio.fg;
+        VerticalLayout{padding-left:20px;padding-right:20px;alignment:center;spacing:preview.gap;
+            Label{font-family:Draft.font;font-size:preview.pt;color:preview.ink;text:"~ $ uptime";}
+            Label{font-family:Draft.font;font-size:preview.pt;color:preview.ink;text:"09:14   up 18 days";}
+            Label{font-family:Draft.font;font-size:preview.pt;color:preview.ink;text:"~ $ " + (Draft.cursor==0?"█":"_");}
+        }
+    }
+    Group{
+        Setting{title:Theme.t("Шрифт","Font");first:true;Entry{name:parent.title;width:parent.width*0.46;x:parent.width - self.width - 16px;value<=>Draft.font;}}
+        Setting{title:Theme.t("Размер шрифта","Font size");Entry{name:parent.title;width:88px;x:parent.width - 104px;value<=>Draft.size;}}
+        Setting{title:Theme.t("Межстрочный интервал","Line spacing");Entry{name:parent.title;width:88px;x:parent.width - 104px;value<=>Draft.spacing;}}
+        Setting{title:Theme.t("История, строк","History, lines");Entry{name:parent.title;width:108px;x:parent.width - 124px;value<=>Draft.history;}}
+    }
+    Group{
+        Setting{title:Theme.t("Палитра","Palette");first:true;
+            Btn{height:34px;width:min(164px,parent.width * 0.5);x:parent.width - self.width - 16px;y:(parent.height - self.height)/2;title:Studio.title;soft:true;clicked=>{Bus.act("style","");}}
+        }
+        Setting{title:Theme.t("Курсор","Cursor");
+            Choice{x:parent.width - self.width - 16px;width:min(212px,parent.width * 0.62);options:[Theme.t("Блок","Block"),Theme.t("Линия","Line"),Theme.t("Черта","Bar")];index<=>Draft.cursor;}
+        }
+    }
+}
+component Monitor inherits VerticalLayout {
+    spacing:9px;
+    Section{text:Theme.t("Опрос серверов","Server polling");}
+    Group{
+        Setting{title:Theme.t("В обзоре, с","In overview, s");first:true;Entry{name:parent.title;width:90px;x:parent.width - 106px;value<=>Draft.live;}}
+        Setting{title:Theme.t("В фоне, с","Background, s");Entry{name:parent.title;width:90px;x:parent.width - 106px;value<=>Draft.poll;}}
+        Setting{title:Theme.t("Порог CPU и RAM, %","CPU and RAM threshold, %");Entry{name:parent.title;width:90px;x:parent.width - 106px;value<=>Draft.threshold;}}
+    }
+    Section{text:Theme.t("Вебхуки","Webhooks");}
+    Group{
+        Setting{title:Theme.t("Адрес","Endpoint");first:true;Entry{name:parent.title;width:parent.width * 0.5;x:parent.width - self.width - 16px;hint:"https://";value<=>Draft.webhook;}}
+        Setting{title:Theme.t("Ключ подписи","Signing secret");Entry{name:parent.title;width:parent.width * 0.5;x:parent.width - self.width - 16px;secret:true;value<=>Draft.signing-key;}}
+    }
+}
+export component Preferences inherits Rectangle{
+    background:Theme.canvas;
+    in property<string> page;
+    in property<[Field]> tasks;
+    in property<length> reserved;
+    private property<bool> compact:root.width - reserved<640px;
+    private property<length> nav-width:compact?56px:clamp((root.width - reserved)*0.215,176px,222px);
+    Rectangle{x:0px;width:root.nav-width;background:Theme.surface;
+        Rectangle{x:parent.width - 1px;y:0px;height:parent.height;width:1px;background:Theme.edge;}
+        if !root.compact:Label{x:18px;y:14px;width:parent.width - 34px;height:32px;font-size:18px;font-weight:610;text:Theme.t("Настройки","Settings");}
+        if root.height>526px&&!root.compact:Artwork{scene:"gear";x:14px;y:parent.height - 87px;height:72px;width:parent.width - 28px;}
+        ScrollView{x:9px;y:root.compact?14px:60px;width:parent.width - 18px;height:parent.height - self.y - (root.height>526px&&!root.compact?83px:10px);content-width:self.visible-width;
+            VerticalLayout{width:parent.width;spacing:3px;
+                PrefLink{page:root.page;target:"settings";tip:Theme.t("Основные","General");icon:@image-url("../../assets/icons/settings.svg");}
+                PrefLink{page:root.page;target:"appearance";tip:Theme.t("Терминал","Terminal");icon:@image-url("../../assets/icons/terminal.svg");}
+                PrefLink{page:root.page;target:"monitor";tip:Theme.t("Мониторинг","Monitoring");icon:@image-url("../../assets/icons/pulse.svg");}
+                Rectangle{height:21px;Rectangle{height:1px;width:parent.width - 22px;background:#232323;}}
+                PrefLink{page:root.page;target:"keys";tip:Theme.t("Ключи и прокси","Keys & proxies");icon:@image-url("../../assets/icons/key.svg");}
+                PrefLink{page:root.page;target:"commands";tip:Theme.t("Команды","Commands");icon:@image-url("../../assets/icons/command.svg");}
+                PrefLink{page:root.page;target:"events";tip:Theme.t("События","Events");icon:@image-url("../../assets/icons/clock.svg");}
+                PrefLink{page:root.page;target:"data";tip:Theme.t("Данные","Data");icon:@image-url("../../assets/icons/folder.svg");}
+            }
+        }
+    }
+    Rectangle{x:root.nav-width;width:parent.width - root.nav-width - root.reserved;clip:true;
+        private property<length> body:min(720px, self.width - (root.width < 660px ? 28px : 48px));
+        Label{x:(parent.width - parent.body)/2;y:14px;width:parent.body - (root.page=="appearance"?155px:0px);height:39px;font-size:24px;font-weight:610;
+            text:root.page=="settings"?Theme.t("Основные","General"):root.page=="appearance"?Theme.t("Терминал","Terminal"):root.page=="monitor"?Theme.t("Мониторинг","Monitoring"):root.page=="keys"?Theme.t("Ключи и прокси","Keys & proxies"):root.page=="commands"?Theme.t("Команды","Commands"):root.page=="events"?Theme.t("События","Events"):Theme.t("Данные","Data");}
+        if root.page=="appearance":Btn{x:(parent.width + parent.body)/2 - self.width;accent:Theme.lua;y:17px;width:145px;height:34px;soft:true;
+            icon:@image-url("../../assets/icons/lua.svg");size:16px;title:Theme.t("Профили Lua","Lua profiles");clicked=>{Bus.act("lua","");}}
+        area:=ScrollView{x:(parent.width - parent.body)/2;y:62px;width:parent.body + 8px;height:parent.height - self.y - (Draft.dirty?70px:12px);content-width:self.visible-width;
+            VerticalLayout{width:parent.width;padding-right:8px;spacing:5px;
+                if root.page=="settings":General{}
+                if root.page=="appearance":Appearance{}
+                if root.page=="monitor":Monitor{}
+                if root.page=="events"&&root.tasks.length==0:Label{height:80px;text:Theme.t("Пока нет событий","No events yet");color:Theme.hint;}
+                for task in root.tasks:Rectangle{
+                    height:46px;background:row.has-hover&&root.page!="events"?#171717:Theme.panel;border-radius:11px;
+                    if root.page!="events":Pic{x:15px;source:task.brand;}
+                    if root.page=="events"&&task.hint=="threshold":Pic{x:15px;tint:Theme.amber;source:@image-url("../../assets/icons/state-error.svg");}
+                    if root.page=="events"&&task.hint!="threshold":StatusIcon{x:15px;phase:task.hint=="unavailable"?6:task.hint=="normal"||task.hint=="online"?0:8;}
+                    Label{x:44px;width:parent.width - (root.page=="events"?176px:86px);text:task.label;}
+                    if root.page=="events":Label{x:parent.width - 125px;width:110px;text:task.value;font-size:12px;color:Theme.hint;horizontal-alignment:right;}
+                    if root.page!="events":Pic{x:parent.width - 33px;source:@image-url("../../assets/icons/arrow.svg");width:16px;height:16px;}
+                    row:=TouchArea{enabled:root.page!="events";mouse-cursor:pointer;clicked=>{Bus.act(task.hint,task.value);}}
+                }
+            }
+        }
+        if Draft.dirty:Rectangle{x:(parent.width - parent.body)/2;y:parent.height - 62px;height:62px;width:parent.body;
+            Rectangle{y:0px;height:1px;background:#202020;}
+            Btn{x:parent.width - 2 * self.width - 8px;width:min(124px,(parent.width - 8px)/2);height:36px;title:Theme.t("Отменить","Revert");clicked=>{Bus.act("reset-prefs","");}}
+            Btn{x:parent.width - self.width;width:min(124px,(parent.width - 8px)/2);height:36px;light:true;title:Theme.t("Сохранить","Save");clicked=>{Bus.act("save-prefs","");}}
+        }
+    }
+    changed page=>{area.content-y=0px;}
+}

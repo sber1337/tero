@@ -1,0 +1,56 @@
+import {Theme,Field,Bus} from "../foundations/base.slint";
+import {Editor,ToggleRow,SectionTitle} from "editor.slint";
+
+export component HostForm inherits VerticalLayout {
+    in property<[Field]> fields;
+    in property<int> section;
+    in property<bool> dense;
+    private property<bool> compact:self.width < 300px;
+    spacing:9px;
+    if root.section==0:VerticalLayout {
+        spacing:root.dense?5px:9px;
+        SectionTitle{title:Theme.t("Подключение","Connection");icon:@image-url("../../assets/icons/terminal.svg");}
+        HorizontalLayout{
+            spacing:9px;
+            Editor{data:root.fields[1];index:1;submit:true;autofocus:true;dense:root.dense;}
+            Editor{width:72px;data:root.fields[3];index:3;submit:true;dense:root.dense;}
+        }
+        Editor{data:root.fields[2];index:2;submit:true;dense:root.dense;}
+        Editor{data:root.fields[4];index:4;submit:true;dense:root.dense;}
+        Editor{data:root.fields[5];index:5;submit:true;dense:root.dense;}
+        Rectangle{height:1px;background:#232323;}
+        SectionTitle{title:Theme.t("В каталоге","Catalog");icon:@image-url("../../assets/icons/grid.svg");}
+        if !root.compact:HorizontalLayout{
+            spacing:9px;
+            Editor{width:(parent.width - 9px)/2;data:root.fields[0];index:0;submit:true;dense:root.dense;}
+            Editor{data:root.fields[6];index:6;submit:true;dense:root.dense;}
+        }
+        if !root.compact:HorizontalLayout{
+            spacing:9px;
+            Editor{width:(parent.width - 9px)/2;data:root.fields[8];index:8;submit:true;dense:root.dense;}
+            Editor{data:root.fields[7];index:7;submit:true;dense:root.dense;}
+        }
+        if root.compact:VerticalLayout{
+            spacing:9px;
+            Editor{data:root.fields[0];index:0;submit:true;dense:root.dense;}
+            Editor{data:root.fields[6];index:6;submit:true;dense:root.dense;}
+            Editor{data:root.fields[8];index:8;submit:true;dense:root.dense;}
+            Editor{data:root.fields[7];index:7;submit:true;dense:root.dense;}
+        }
+        ToggleRow{title:root.fields[9].label;checked:root.fields[9].value=="1";clicked=>{Bus.act("field","9");}}
+    }
+    if root.section==1:VerticalLayout{
+        spacing:root.dense?6px:10px;
+        SectionTitle{title:Theme.t("Маршрут","Route");icon:@image-url("../../assets/icons/network.svg");}
+        Editor{data:root.fields[10];index:10;submit:true;dense:root.dense;}
+        Editor{data:root.fields[11];index:11;submit:true;dense:root.dense;}
+        Editor{data:root.fields[13];index:13;dense:root.dense;}
+        Text{text:Theme.t("L — локальный, R — обратный, D — динамический. По одному туннелю на строку.","L for local, R for remote, D for dynamic. One tunnel per line.");wrap:word-wrap;font-size:13px;color:Theme.hint;}
+    }
+    if root.section==2:VerticalLayout{
+        spacing:10px;
+        SectionTitle{title:Theme.t("Настройка сервера","Server setup");icon:@image-url("../../assets/icons/command.svg");}
+        Editor{data:root.fields[12];index:12;dense:root.dense;}
+        Text{text:Theme.t("При первом входе Tero попросит подтвердить запуск команд.","Tero asks for confirmation before running commands on first login.");wrap:word-wrap;font-size:13px;color:Theme.hint;}
+    }
+}
