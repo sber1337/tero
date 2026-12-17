@@ -1,3 +1,4 @@
+param([switch]$TestVaultInstaller)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 if (!(Test-Path target/wix/wix.exe)) {
@@ -6,17 +7,24 @@ if (!(Test-Path target/wix/wix.exe)) {
 }
 $client = cargo pkgid --locked -p tero-app
 if ($LASTEXITCODE) {throw 'Cannot resolve tero-app'}
-$icon = cargo build --locked --release --workspace --message-format=json-render-diagnostics |
+$appOut = cargo build --locked --release --workspace --message-format=json-render-diagnostics |
     ForEach-Object {
         if ($_ -match '"build-script-executed"') {
             $build = $_ | ConvertFrom-Json
             if ($build.package_id -eq $client) {
-                Join-Path $build.out_dir 'Tero.ico'
+                $build.out_dir
             }
         }
     }
 if ($LASTEXITCODE) {throw 'Build failed'}
-if (!$icon) {throw 'Missing Windows icon from tero-app build'}
+if (!$appOut) {throw 'Missing tero-app build output directory'}
+$icon = Join-Path $appOut 'Tero.ico'
+if ($TestVaultInstaller) {
+    $bundle = Join-Path $appOut 'vault.tar.gz'
+    if (!(Test-Path -LiteralPath $bundle -PathType Leaf)) {throw "Missing Vault bundle: $bundle"}
+    python tests/vault_installer.py $bundle
+    if ($LASTEXITCODE) {throw 'Vault installer tests failed'}
+}
 New-Item -ItemType Directory -Force -Path dist/Tero | Out-Null
 Copy-Item -LiteralPath $icon -Destination dist/Tero.ico
 $target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'target' }
