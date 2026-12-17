@@ -152,6 +152,10 @@ header button,
   font-size: 26px;
   font-weight: 600;
   letter-spacing: -1.3px;
+  gap: 9px;
+}
+.brand img {
+  width: 42px;
 }
 nav {
   position: relative;
@@ -185,6 +189,23 @@ nav svg {
   border: 1px solid #ffffff25;
   border-radius: 20px;
   box-shadow: 0 12px 50px #0005;
+  max-height: calc(100dvh - 116px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#jump strong {
+  display: block;
+  color: #aaa;
+  font-size: 13px;
+  font-weight: 500;
+  margin: 0 10px;
+  padding: 8px 6px;
+}
+#jump strong:not(:first-child) {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid #fff2;
 }
 #jump a {
   display: flex;
@@ -199,7 +220,8 @@ nav svg {
   width: 18px;
   opacity: 0.7;
 }
-#jump a:hover {
+#jump a:hover,
+#jump a[aria-current] {
   background: #ffffff12;
 }
 .pill,
@@ -380,18 +402,48 @@ h2 {
   text-wrap: balance;
 }
 #intro h2 {
-  letter-spacing: -0.01em;
-  max-width: min(100%, 10em);
+  max-width: 11em;
   text-shadow: 0 3px 40px #000b;
 }
 #intro .scene {
-  width: 80vw;
-  margin-left: 14%;
+  margin-left: 18%;
+  gap: clamp(18px, 3.2svh, 36px);
 }
-@media (max-width: 720px) {
+#intro p {
+  max-width: min(85vw, 29em);
+  font-size: clamp(16px, 1.53vw, 25px);
+  color: #dedee1;
+  text-wrap: balance;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+  text-shadow: 0 1px 14px #000;
+}
+@media (max-height: 450px) {
   #intro .scene {
-    width: 100%;
+    gap: 12px;
+  }
+  #intro h2 {
+    font-size: min(8vw, 12svh);
+  }
+  #intro p {
+    font-size: 14px;
+  }
+  #intro .outline {
+    height: 36px;
+  }
+}
+@media (max-width: 940px) and (orientation: landscape) {
+  #intro .scene {
+    margin-left: 27%;
+  }
+  #intro p {
+    max-width: min(60vw, 29em);
+  }
+}
+@media (orientation: portrait) {
+  #intro .scene {
     margin: 0;
+    padding-top: 9svh;
   }
 }
 #get .pill {
@@ -401,6 +453,11 @@ h2 {
 #get .scene {
   gap: clamp(16px, 3.8vh, 38px);
   padding-bottom: 6svh;
+}
+@media (max-height: 600px) {
+  #get .scene > img {
+    display: none;
+  }
 }
 .source {
   text-decoration: underline;
@@ -474,6 +531,10 @@ dialog::backdrop {
   }
   .brand {
     font-size: 22px;
+    gap: 5px;
+  }
+  .brand img {
+    width: 34px;
   }
   nav {
     gap: 15px;
@@ -485,7 +546,7 @@ dialog::backdrop {
     height: 40px;
   }
   h1 {
-    font-size: min(31vw, 36svh);
+    font-size: 31vw;
   }
   .scroll,
   #sound {
@@ -515,20 +576,6 @@ dialog::backdrop {
   }
   #intro .scene {
     padding: 0 16px;
-  }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  #intro h2,
-  #get h2 {
-    font-size: min(7vw, 12svh);
-  }
-  #intro .scene,
-  #get .scene {
-    gap: 12px;
-    padding-bottom: 0;
-  }
-  #get .pill {
-    height: 40px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

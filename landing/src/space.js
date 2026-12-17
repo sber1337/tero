@@ -236,8 +236,12 @@ export async function makeSpace(canvas, invalidate) {
     pass(4, 'neptune', 1, 0.39, 0.39, -0.54, [-0.92, -0.31, -0.34], 0.72)
     pass(5, 'moon', -1, 0.5, 0.37, 0.45, [0.84, -0.46, -0.52], 0.28)
     pass(6, 'mars', 1, 0.46, 0.39, -0.2, [-1, -0.52, -0.72], 0.65)
-    if (z > 5.85) {
-      const t = clamp(z - 6)
+    pass(7, 'saturn', -1, 0.39, 0.23, -0.46, [0.92, -0.19, -0.42], 0.36)
+    pass(8, 'jupiter', 1, 0.55, 0.36, -0.18, [-0.8, -0.32, -0.6], 0.17)
+    pass(9, 'neptune', -1, 0.6, 0.41, 0.3, [0.91, -0.44, -0.56], 0.3)
+    pass(10, 'moon', 1, 0.46, 0.36, -0.4, [-0.8, -0.38, -0.35], 0.85)
+    if (z > 9.85) {
+      const t = clamp(z - 10)
       const radius = mobile ? 0.87 : Math.max(1.46, a * 0.95)
       planet(
         'earth',
@@ -246,7 +250,7 @@ export async function makeSpace(canvas, invalidate) {
         radius,
         [0.18, -1, -1.92],
         -0.12,
-        0.414 + z * 0.034,
+        0.414 + (z - 4) * 0.034,
         smooth(t),
         smooth(t) * 0.69,
       )

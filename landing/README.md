@@ -15,7 +15,7 @@ Open the local address printed by Vite. Run `npm run build` for a static site in
 
 The [Landing workflow](../.github/workflows/pages.yml) builds and tests the site in Chromium. It skips deployment in private repositories. Making a repository public exposes the source and Git history.
 
-Once the project is public, go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**. Open **Actions → Landing → Run workflow** and select `main`. After the `deploy` job succeeds, follow the link in the `github-pages` environment. The expected address for this repository is `https://sber1337.github.io/tero/`.
+Go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**. Open **Actions → Landing → Run workflow** and select `main`. After the `deploy` job succeeds, follow the link in the `github-pages` environment. The expected address for this repository is `https://sber1337.github.io/tero/`.
 
 Subsequent pushes to `main` that touch `landing/`, `assets/`, the license or the workflow trigger another build and deployment. Only `landing/dist` is published. Pull requests run checks only.
 
@@ -32,17 +32,20 @@ Install Chromium with `npx playwright install chromium` or set `CHROME_BIN` to a
 
 ## Native screenshots and README tours
 
-The ten English and Russian screenshots in `public/screens` are sufficient to build the site. To refresh them on Windows, install FFmpeg with libwebp support and run these commands from the repository root.
+The site includes 18 screenshots in English and Russian. The SYNC preview covers Vault, shared terminals, Tero AI and logs. Select **Open demo** to try each feature with sample data in your browser. The demo runs locally without a connection to an SSH server or an AI provider.
+
+To refresh the five original views in both languages on Windows, install FFmpeg with libwebp support and run the following commands at the repository root. The capture script keeps the bundled SYNC previews. To rebuild both README tours and the shared terminal animations, install Chromium as above and run the last two commands.
 
 ```powershell
 cargo build --locked --release -p tero-app
 python -m pip install --target target/testenv asyncssh==2.24.2
 $env:PYTHONPATH = "target/testenv"
 python landing/capture.py
-python landing/capture.py --tours
+npm --prefix landing run build
+node docs/media/render.mjs
 ```
 
-The capture script starts Tero with a temporary catalog and the local SSH fixture from `tests/loopback.py`. It captures a 1120 × 700 logical window at 150% scaling. The terminal shows crate names, screen files and test results for `tero-terminal`. The last command builds a GIF for each language using only FFmpeg and the five existing screenshots for that language.
+The capture script starts Tero with a temporary catalog and the local SSH fixture from `tests/loopback.py`. It captures a 1120 × 700 logical window at 150% scaling. The terminal shows crate names, screen files and test results for `tero-terminal`. The GIF generator uses the screenshots and the interactive terminal in the built site.
 
 ## Artwork
 

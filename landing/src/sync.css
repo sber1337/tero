@@ -1,0 +1,220 @@
+/* Keep the same service accents in the feature menu and the interactive views. */
+.ic[src$='/vault.svg'] {
+  filter: brightness(0.9) sepia(1) saturate(3);
+}
+.ic[src$='/ai.svg'] {
+  filter: brightness(0.68) sepia(1) hue-rotate(214deg) saturate(3);
+}
+.ic[src$='/share.svg'],
+.ic[src$='/logs.svg'] {
+  filter: brightness(0.74) sepia(1) hue-rotate(158deg) saturate(3);
+}
+#team .copy h2 {
+  overflow-wrap: anywhere;
+}
+.sync-demo {
+  padding: clamp(12px, 4cqw, 40px);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: clamp(10px, 2cqw, 22px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+}
+.sync-demo .ic {
+  width: 17px;
+  height: 17px;
+}
+.sync-demo button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+}
+.sync-demo > .white {
+  align-self: flex-end;
+}
+.devices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  flex: 1;
+}
+.devices > div,
+.shared-pane,
+.journal {
+  background: #0e0e0e;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  padding: 10px;
+}
+.devices strong {
+  display: block;
+  padding: 6px 9px 10px;
+  color: #c9c9c9;
+  font-size: 13px;
+}
+.devices p,
+.journal p {
+  color: var(--muted);
+  padding: 10px;
+}
+.devices div div,
+.devices button {
+  display: flex;
+  width: 100%;
+  gap: 9px;
+  padding: 10px;
+  align-items: center;
+  justify-content: flex-start;
+  font-size: 14px;
+}
+.devices button[aria-pressed='true'] {
+  background: #191919;
+}
+.devices button[aria-pressed='false'] .ic:last-child {
+  visibility: hidden;
+}
+.devices button .ic:last-child {
+  filter: brightness(0.8) sepia(1) hue-rotate(98deg) saturate(3);
+}
+.mode-strip,
+.operators {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mode-strip {
+  background: #111;
+  padding: 4px;
+  border-radius: 12px;
+}
+.mode-strip button,
+.operators button {
+  flex: 1;
+}
+.mode-strip button[aria-pressed='true'] {
+  background: #f3f3f3;
+  color: #050505;
+  font-weight: 600;
+}
+.shared-pane {
+  flex: 1;
+  min-height: 100px;
+  overflow: auto;
+  background: #020202;
+  font: 14px/1.5 var(--mono);
+  padding: 15px;
+}
+.shared-pane p {
+  margin-top: 10px;
+}
+.shared-pane b {
+  color: #8ecef0;
+}
+.sync-chat {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 520px);
+  margin: auto;
+  line-height: 1.4;
+}
+.sync-chat p,
+.sync-chat code {
+  justify-self: end;
+  background: #191919;
+  padding: 10px 16px;
+  border-radius: 14px;
+}
+.sync-chat strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sync-chat .soft {
+  text-align: left;
+}
+.sync-chat code {
+  justify-self: stretch;
+  background: #0e0e0e;
+  border: 1px solid var(--line);
+  color: #ddd;
+  overflow-wrap: anywhere;
+}
+.journal-search select {
+  max-width: 105px;
+}
+.journal {
+  overflow: auto;
+  min-height: 90px;
+  flex: 1;
+  padding: 6px;
+  font: 12px/1.5 var(--mono);
+}
+.journal summary {
+  display: flex;
+  gap: 14px;
+  padding: 9px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.journal summary:hover,
+.journal details[open] {
+  background: #1b1b1b;
+  border-radius: 8px;
+}
+.journal b {
+  color: #8ecef0;
+  min-width: 42px;
+}
+.journal .WARN {
+  color: #efbd69;
+}
+.journal .ERROR {
+  color: #ff737c;
+}
+.journal time {
+  color: var(--muted);
+}
+.journal span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.journal details div {
+  padding: 7px 10px 12px;
+  color: #ddd;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 460px) {
+  .devices {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .devices > div {
+    padding: 4px;
+  }
+  .devices strong,
+  .devices div div,
+  .devices button,
+  .devices p {
+    padding: 5px 9px;
+  }
+  .sync-chat,
+  .journal summary {
+    gap: 8px;
+  }
+  .sync-demo .operators button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .mode-strip {
+    gap: 2px;
+  }
+  .mode-strip button {
+    font-size: 12px;
+  }
+  .journal time {
+    display: none;
+  }
+}

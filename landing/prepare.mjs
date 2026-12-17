@@ -5,8 +5,17 @@ import { fileURLToPath } from 'node:url'
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 // Use the checked-out client's artwork and the local package artifacts.
 mkdirSync('public/app', { recursive: true })
-for (const name of ['grid', 'terminal', 'folder', 'lua', 'branch', 'arrow', 'download']) {
-  copyFileSync('../assets/icons/' + name + '.svg', 'public/app/' + name + '.svg')
+for (const [kind, list] of Object.entries({
+  icons:
+    'tero tero-app search star grid clock folder pulse settings branch server split rows plus close list lua eye mask arrow back up home drive download upload key terminal state-ok command reload file-document more side ai vault share logs',
+  illustrations: 'planet scene-key scene-servers',
+  brands: 'ubuntu debian fedora archlinux docker javascript python rust typescript markdown',
+  flags: 'de us nl fr fi gb',
+})) {
+  for (const name of list.split(' ')) {
+    const file = '../assets/' + kind + '/' + name + '.svg'
+    copyFileSync(file, 'public/app/' + name + '.svg')
+  }
 }
 for (const [src, name] of [
   ['LICENSE', 'GPL-3.0'],

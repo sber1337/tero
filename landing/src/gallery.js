@@ -9,13 +9,14 @@ export function createGallery() {
     <strong id="screen-title" aria-live="polite"></strong>
     <button class="prev"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
     <button class="forward"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="zoom"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg></button>
     <button class="close-gallery" autofocus><svg viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></svg></button>
   </div>
-  <div class="viewport"><img width="1680" height="1050" draggable="false" alt="" role="button" tabindex="0"></div>`
+  <div class="viewport"><img width="1680" height="1050" draggable="false" alt=""></div>`
   document.body.append(dialog)
   const viewport = dialog.querySelector('.viewport')
   const image = viewport.querySelector('img')
-  const [prev, next, close] = dialog.querySelectorAll('button')
+  const [prev, next, zoom, close] = dialog.querySelectorAll('button')
   let index = 0
 
   function label(button, text) {
@@ -24,7 +25,7 @@ export function createGallery() {
   }
   function scale(full, x = 0.5, y = 0.5) {
     dialog.classList.toggle('actual-size', full)
-    image.setAttribute('aria-pressed', String(full))
+    label(zoom, full ? t('Fit to screen', 'Вписать в окно') : t('Actual size', 'Исходный размер'))
     viewport.scrollLeft = full ? image.clientWidth * x - viewport.clientWidth / 2 : 0
     viewport.scrollTop = full ? image.clientHeight * y - viewport.clientHeight / 2 : 0
   }
@@ -40,11 +41,7 @@ export function createGallery() {
   prev.onclick = () => show(index - 1)
   next.onclick = () => show(index + 1)
   close.onclick = () => dialog.close()
-  image.onkeydown = (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return
-    event.preventDefault()
-    scale(!dialog.classList.contains('actual-size'))
-  }
+  zoom.onclick = () => scale(!dialog.classList.contains('actual-size'))
   image.onclick = (event) => {
     scale(
       !dialog.classList.contains('actual-size'),
@@ -60,11 +57,12 @@ export function createGallery() {
     event.preventDefault()
     show(index + (event.key === 'ArrowLeft' ? -1 : 1))
   }
-  return (i) => {
+  return (i, focus) => {
     label(prev, t('Previous screenshot', 'Предыдущий снимок'))
     label(next, t('Next screenshot', 'Следующий снимок'))
     label(close, t('Close', 'Закрыть'))
     show(i)
     dialog.showModal()
+    if (focus) scale(true, ...focus)
   }
 }

@@ -65,21 +65,9 @@ def capture():
 
 
 def tours():
-    # Keep one frame at the logical window size per scene. GIF delays set the reading time.
-    media = ROOT / "docs/media"
-    media.mkdir(parents=True, exist_ok=True)
-    for lang in ("en", "ru"):
-        inputs = []
-        for scene in ("servers", "terminal", "sftp", "lua", "mcp"):
-            inputs.extend(["-i", OUT / f"{scene}-{lang}.webp"])
-        frames = (
-            "[0:v][1:v][2:v][3:v][4:v]concat=n=5:v=1:a=0,"
-            "scale=1120:700:flags=lanczos,settb=1/100,setpts=N*260,split[x][y];"
-            "[x]palettegen[p];[y][p]paletteuse=dither=bayer:bayer_scale=4"
-        )
-        subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs,
-                        "-filter_complex", frames, "-fps_mode", "vfr", "-loop", "0",
-                        "-final_delay", "260", media / f"tero-{lang}.gif"], check=True)
+    npm = "npm.cmd" if os.name == "nt" else "npm"
+    subprocess.run([npm, "run", "build"], cwd=ROOT / "landing", check=True)
+    subprocess.run(["node", "docs/media/render.mjs"], cwd=ROOT, check=True)
 
 
 if __name__ == "__main__":

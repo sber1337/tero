@@ -9,6 +9,7 @@ const canvas = $('canvas')
 const sections = [...document.querySelectorAll('main>section')]
 const intro = $('#intro')
 const dialog = $('dialog')
+const repository = $('#get .source').href
 const menu = $('#jump')
 let audio,
   sound = false
@@ -29,6 +30,7 @@ function updateButtons() {
 }
 function translate() {
   const language = document.documentElement.lang
+  document.title = t('Tero SYNC — Open-source SSH client for Windows', 'Tero SYNC — SSH-клиент с открытым кодом для Windows')
   document.querySelectorAll('[data-en]').forEach((n) => (n.textContent = n.dataset[language]))
   $('#lang').textContent = language.toUpperCase()
   $('#lang').ariaLabel = t('Русский', 'English')
@@ -55,6 +57,15 @@ document.addEventListener('fullscreenchange', updateButtons)
 function toggleMenu(show) {
   menu.hidden = !show
   $('#features').setAttribute('aria-expanded', String(show))
+  if (show) {
+    menu.querySelector('[aria-current]')?.removeAttribute('aria-current')
+    const active = document.querySelector('.feature.active')
+    const item = active && menu.querySelector(`a[href="#${active.id}"]`)
+    if (item) {
+      item.setAttribute('aria-current', 'location')
+      menu.scrollTop = item.offsetTop - menu.clientHeight / 2
+    } else menu.scrollTop = 0
+  }
 }
 $('#features').onclick = () => toggleMenu(menu.hidden)
 document.addEventListener('click', (e) => {
@@ -101,9 +112,9 @@ document.querySelectorAll('.download').forEach(
     <a class="package" href="./get/${encodeURIComponent(name)}" download>${ext === 'msi' ? t('Installer', 'Установщик') : t('Portable version', 'Портативная версия')} · ${ext.toUpperCase()} ${icon('download')}</a>`,
                 )
                 .join('')
-          : `<p>${t('This site does not include Windows packages. Check GitHub for releases or build Tero from source.', 'На сайте нет пакетов для Windows. Проверьте выпуски на GitHub или соберите Tero из исходников.')}</p>
-             <a class="package" href="https://github.com/sber1337/tero/releases">${t('GitHub releases', 'Выпуски на GitHub')} ${icon('download')}</a>
-             <a class="package" href="https://github.com/sber1337/tero/blob/main/${ru() ? 'README.ru.md' : 'README.md'}">${t('Build instructions', 'Инструкция по сборке')} ${icon('arrow')}</a>`,
+          : `<p>${t('Check GitHub for Windows releases or build Tero from source.', 'Проверьте выпуски для Windows на GitHub или соберите Tero из исходников.')}</p>
+             <a class="package" href="${repository}/releases">${t('GitHub releases', 'Выпуски на GitHub')} ${icon('download')}</a>
+             <a class="package" href="${repository}/blob/main/${ru() ? 'README.ru.md' : 'README.md'}">${t('Build instructions', 'Инструкция по сборке')} ${icon('arrow')}</a>`,
       )
     }),
 )
@@ -166,7 +177,7 @@ function frame(now) {
   py += (my - py) * ease * 0.43
   if (target !== lastPosition || Math.abs(speed) > 0) {
     position(target)
-    document.body.classList.toggle('showcase', target > 1.45 && target < 6.56)
+    document.body.classList.toggle('showcase', target > 1.45 && target < sections.length - 1.44)
   }
   const moving = Math.abs(speed) > 0.012
   if (render && (!lastDraw || moving || (!reduced.matches && now - lastDraw > 33))) {
