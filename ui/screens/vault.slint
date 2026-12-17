@@ -1,0 +1,171 @@
+import {Theme,Label,Pic,Bus} from "../foundations/base.slint";
+import {Platform,Entry,Action,Back,Group,Heading,Caption,Choices,PickerPage} from "../components/platform.slint";
+import {Artwork} from "../components/motion.slint";
+import {ScrollView} from "std-widgets.slint";
+import {VaultSetup} from "vault-setup.slint";
+
+component Connect inherits Rectangle {
+    private property<bool> small:root.height<540px;
+    ScrollView{content-width:self.visible-width;
+        VerticalLayout{width:parent.width;min-height:root.height;alignment:center;padding:12px;spacing:root.small?6px:9px;
+            Artwork{scene:"vault";height:root.small?56px:108px;}
+            Heading{text:Theme.t("Подключить хранилище","Connect a vault");horizontal-alignment:center;font-size:root.small?19px:22px;}
+            Label{font-size:13px;color:Theme.hint;wrap:word-wrap;horizontal-alignment:center;height:36px;
+                text:Theme.t("Введите адрес Tero Server и личный ключ или ключ команды.","Enter your Tero Server URL and a personal or team key.");}
+            Group{height:root.small?155px:177px;
+                VerticalLayout{padding:root.small?12px:17px;spacing:5px;
+                    Caption{text:Theme.t("Адрес сервера","Server URL");}
+                    Entry{icon:@image-url("../../assets/icons/globe.svg");accent:Theme.logs;value<=>Platform.endpoint;hint:"https://vault.example.com";}
+                    Caption{text:Theme.t("My Key или ключ команды","My Key or team key");}
+                    HorizontalLayout{height:36px;spacing:6px;
+                        Entry{icon:@image-url("../../assets/icons/key.svg");accent:Theme.folder;value<=>Platform.access;hint:Theme.t("Вставьте ключ","Paste your key");password:true;accept=>{if !Platform.syncing{Bus.act("hub-connect","");}}}
+                        Action{icon:@image-url("../../assets/icons/plus.svg");title:root.width>355px?self.tip:"";tip:Theme.t("Создать My Key","Create My Key");op:"hub-on-key";soft:true;width:root.width>355px?152px:36px;}
+                    }
+                }
+            }
+            HorizontalLayout{height:38px;spacing:9px;
+                if Platform.has-vault:Back{}
+                Action{icon:@image-url("../../assets/icons/settings.svg");title:root.width>425px?Theme.t("Настроить","Set up"):"";tip:Theme.t("Настроить Vault","Set up Vault");op:"vault-setup";width:root.width>425px?115px:36px;}
+                Rectangle{}
+                Action{width:min(178px,root.width - 132px);height:36px;light:true;icon:@image-url("../../assets/icons/arrow.svg");title:Platform.syncing?Theme.t("Подключение…","Connecting…"):Theme.t("Подключить","Connect");op:"hub-connect";}
+            }
+            Action{title:Theme.t("Установить на VPS","Install on a VPS");icon:@image-url("../../assets/icons/server.svg");accent:Theme.logs;op:"hub-on-hosts";soft:true;height:38px;}
+        }
+    }
+}
+
+component Multiplayer inherits Group {
+    private property<bool> narrow:root.width<695px;
+    height:158px;
+    VerticalLayout{padding:12px;spacing:8px;
+        HorizontalLayout{height:30px;spacing:8px;
+            Pic{source:@image-url("../../assets/icons/members.svg");tint:Theme.team;}
+            Label{text:Platform.participants==""?Theme.t("Подключение…","Connecting…"):Platform.participants;font-size:14px;font-weight:600;}
+            Action{title:root.narrow?"":self.tip;tip:Theme.t("Завершить","End");op:"hub-end";danger:true;icon:@image-url("../../assets/icons/stop.svg");width:root.narrow?34px:126px;}
+        }
+        HorizontalLayout{height:36px;spacing:6px;
+            Action{icon:@image-url("../../assets/icons/members.svg");op:"hub-members";accent:Theme.team;title:Platform.member==""?Theme.t("Участник","Member"):Platform.member;soft:true;}
+            Entry{width:root.narrow?86px:148px;icon:@image-url("../../assets/icons/clock.svg");hint:Theme.t("Секунды","Seconds");value<=>Platform.ttl;}
+            Action{icon:@image-url("../../assets/icons/terminal.svg");title:root.narrow?"":self.tip;tip:Theme.t("Запросить ввод","Request input");width:root.narrow?36px:165px;op:"hub-request";soft:true;}
+        }
+        HorizontalLayout{height:34px;spacing:6px;
+            for a in [
+                {id:"view",ic:@image-url("../../assets/icons/eye.svg"),label:Theme.t("Просмотр","View")},
+                {id:"control",ic:@image-url("../../assets/icons/terminal.svg"),label:Theme.t("Передать ввод","Give control")},
+                {id:"collaborative",ic:@image-url("../../assets/icons/members.svg"),label:Theme.t("Общий ввод","Collaborative")}
+            ]:Action{icon:a.ic;title:root.narrow?"":a.label;tip:a.label;op:"hub-invite";arg:a.id;soft:true;accent:Theme.team;}
+            Action{icon:@image-url("../../assets/icons/close.svg");title:root.narrow?"":self.tip;tip:Theme.t("Отключить","Remove");op:"hub-kick";danger:true;}
+        }
+    }
+}
+component Help inherits Text {
+    wrap:word-wrap;color:Theme.hint;font-size:13px;vertical-stretch:0;
+}
+component SectionTitle inherits HorizontalLayout {
+    in property<string> title;
+    in property<image> icon;
+    in property<color> tone:Theme.hint;
+    height:24px;spacing:9px;
+    Pic{source:root.icon;tint:root.tone;width:17px;height:17px;}
+    Label{text:root.title;font-weight:600;font-size:15px;}
+}
+component OwnerKey inherits Action {
+    title:Theme.t("Скопировать ключ владельца","Copy owner key");op:"hub-web-owner";
+    icon:@image-url("../../assets/icons/copy.svg");accent:Theme.folder;soft:true;height:36px;
+}
+component WebPanel inherits Action {
+    title:Theme.t("Открыть веб-панель","Open web panel");op:"hub-web-open";
+    icon:@image-url("../../assets/icons/arrow.svg");soft:true;height:36px;
+}
+component AdminPanel inherits VerticalLayout {
+    in property<bool> narrow;
+    spacing:9px;vertical-stretch:0;
+    SectionTitle{title:Theme.t("Веб-панель","Web panel");icon:@image-url("../../assets/icons/globe.svg");tone:Theme.logs;}
+    Help{text:Theme.t("Для управления командой и серверами войдите с ключом владельца.","Use your owner key to manage team members and servers.");}
+    if root.narrow:VerticalLayout{spacing:7px;
+        OwnerKey{}
+        WebPanel{}
+    }
+    if !root.narrow:HorizontalLayout{spacing:8px;alignment:start;
+        OwnerKey{width:242px;}
+        WebPanel{width:198px;}
+    }
+}
+component VaultHome inherits Rectangle {
+    private property<bool> narrow:root.width<530px;
+    private property<bool> personal:Platform.personal-vault;
+    private property<bool> paused:Platform.vault-paused;
+    private property<bool> busy:Platform.vault-refreshing||Platform.syncing;
+    ScrollView{content-width:self.visible-width;
+        VerticalLayout{width:parent.width;padding:root.narrow||root.height<540px?15px:26px;spacing:root.height<540px?13px:19px;alignment:start;
+            HorizontalLayout{height:44px;spacing:8px;
+                VerticalLayout{spacing:2px;
+                    Heading{text:root.personal?Theme.t("Личное хранилище","Personal vault"):Theme.t("Командное хранилище","Team vault");font-size:root.narrow?18px:22px;height:26px;}
+                    Label{text:Platform.vault-address;font-size:12px;color:Theme.hint;height:16px;}
+                }
+                if Platform.vault-list.length>1:Action{icon:@image-url("../../assets/icons/down.svg");tip:Theme.t("Сменить хранилище","Switch vault");op:"hub-vaults";soft:true;width:34px;}
+                Action{op:"hub-add-vault";tip:Theme.t("Подключить ещё","Connect another");title:root.narrow?"":self.tip;icon:@image-url("../../assets/icons/plus.svg");width:root.narrow?34px:162px;soft:true;}
+            }
+            Group{vertical-stretch:0;
+                VerticalLayout{padding:16px;spacing:10px;
+                    SectionTitle{title:root.personal?Theme.t("Синхронизация по My Key","Sync with My Key"):Theme.t("Доступ команды","Team access");icon:@image-url("../../assets/icons/vault.svg");tone:Theme.folder;}
+                    if root.personal:Label{height:21px;font-weight:550;text:Platform.vault-count==0?Theme.t("Нет связанных серверов","No linked servers"):Theme.t("Связанные серверы","Linked servers")+" · "+Platform.vault-count+"    "+Platform.vault-names+(Platform.vault-count>4?"…":"");}
+                    Help{text:root.paused?Theme.t("Подключение приостановлено.","Connection paused."):
+                        Platform.vault-conflict?Theme.t("Есть конфликт. Синхронизируйте ещё раз и выберите версию.","Sync again to resolve a conflict."):
+                        Platform.vault-failed?Theme.t("Не удалось обновить данные. Проверьте подключение и ключ.","Couldn’t refresh. Check your connection and key."):
+                        root.personal?Theme.t("Для синхронизации введите этот адрес и тот же My Key в Tero на другом устройстве. Личные серверы видны только в приложении.","On your other device, open Tero → Vault and enter this URL and the same My Key. Personal servers appear only in the app."):
+                        Theme.t("Здесь доступны серверы и общие сеансы, которые вам разрешила команда.","Your team grants access to the servers and shared sessions shown here.");
+                        color:root.paused||Platform.vault-conflict?Theme.amber:Platform.vault-failed?Theme.red:Theme.hint;}
+                    HorizontalLayout{height:36px;spacing:7px;alignment:start;
+                        if root.busy:Label{text:Theme.t("Обновление…","Refreshing…");color:Theme.hint;}
+                        if !root.busy:Action{height:36px;width:min(192px,root.width - 126px);light:true;icon:@image-url("../../assets/icons/reload.svg");op:root.paused?"hub-resume":"hub-sync";title:root.paused?Theme.t("Возобновить","Resume"):root.personal?Theme.t("Синхронизировать","Sync now"):Theme.t("Обновить","Refresh");}
+                        if !root.busy&&!root.paused&&!Platform.shared:Action{op:"hub-pause";icon:@image-url("../../assets/icons/pause.svg");width:root.narrow?34px:95px;tip:Theme.t("Пауза","Pause");title:root.narrow?"":self.tip;}
+                    }
+                }
+            }
+            if Platform.vault-owner:AdminPanel{narrow:root.narrow;}
+            if Platform.vault-owner&&!root.paused:Rectangle{height:1px;background:Theme.edge;}
+            if root.personal&&!root.paused:VerticalLayout{spacing:6px;vertical-stretch:0;
+                SectionTitle{title:Theme.t("Что синхронизировать","What to sync");icon:@image-url("../../assets/icons/server.svg");tone:Theme.team;}
+                Help{text:Theme.t("Новые серверы, папки, пароли и команды добавляются после подтверждения. Файлы SSH-ключей выбираются отдельно.","Confirm before adding new servers, folders, passwords and commands. Select SSH key files separately.");}
+                Action{title:Theme.t("Добавить из этого каталога","Add from this catalog");op:"hub-import";icon:@image-url("../../assets/icons/plus.svg");left:true;accent:Theme.team;soft:true;}
+                Action{title:Theme.t("Файлы SSH-ключей","SSH key files");op:"hub-key-files";icon:@image-url("../../assets/icons/key.svg");left:true;accent:Theme.folder;soft:true;}
+                Action{title:Platform.vault-background?Theme.t("Выключить фоновую синхронизацию","Turn off background sync"):Theme.t("Включить фоновую синхронизацию","Turn on background sync");op:"hub-background";icon:@image-url("../../assets/icons/reload.svg");left:true;accent:Platform.vault-background?Theme.green:Theme.hint;}
+            }
+            if !root.personal&&!root.paused:VerticalLayout{spacing:8px;vertical-stretch:0;
+                HorizontalLayout{height:36px;spacing:8px;
+                    Action{icon:@image-url("../../assets/icons/members.svg");accent:Theme.team;title:Theme.t("Участники","Members");op:"hub-members";soft:true;}
+                    if !Platform.shared:Action{title:Theme.t("Поделиться","Share");icon:@image-url("../../assets/icons/share.svg");accent:Theme.logs;op:"hub-share";soft:true;}
+                }
+                if Platform.shared:Multiplayer{}
+                if Platform.choices.length>0:Choices{height:min(330px,Platform.choices.length*55px);}
+                if Platform.choices.length==0&&!root.busy:Help{text:Theme.t("Нет доступных серверов и сеансов.","No servers or sessions available.");}
+            }
+        }
+    }
+}
+export component Vault inherits Rectangle{
+    if Platform.sub=="vps"||Platform.sub=="address"||Platform.sub=="review-vps"||Platform.sub=="issue"||Platform.sub=="issued"||Platform.sub=="installing":VaultSetup{width:min(486px,parent.width);}
+    if Platform.sub=="confirm-sync":VerticalLayout{alignment:center;width:min(parent.width,540px);padding:16px;spacing:10px;
+        Artwork{scene:"vault";height:root.height<420px?0px:84px;}
+        Heading{text:"My Key";horizontal-alignment:center;}
+        Label{text:Platform.status;wrap:word-wrap;height:76px;horizontal-alignment:center;color:Theme.hint;}
+        Choices{height:Platform.choices.length>1?112px:56px;}
+        Action{title:Theme.t("Отмена","Cancel");op:"hub-back";}
+    }
+    if Platform.sub=="conflict":VerticalLayout{alignment:center;width:min(parent.width,530px);padding:16px;spacing:12px;
+        Artwork{scene:"alert";height:78px;}
+        Heading{text:Theme.t("Какую версию сохранить?","Which version should be kept?");horizontal-alignment:center;}
+        Action{title:Theme.t("Оставить локальную версию","Keep local");icon:@image-url("../../assets/icons/drive.svg");op:"hub-local";soft:true;}
+        Action{title:Theme.t("Принять версию Vault","Use Vault copy");icon:@image-url("../../assets/icons/vault.svg");accent:Theme.folder;op:"hub-remote";soft:true;}
+        Action{title:Theme.t("Решить позже","Decide later");op:"hub-back";}
+    }
+    if Platform.sub=="connect"||(!Platform.has-vault&&Platform.sub==""):Connect{width:min(474px,parent.width);}
+    if Platform.sub=="members":PickerPage{width:min(585px,parent.width);title:Theme.t("Участники","Members");}
+    if Platform.sub=="key-files":PickerPage{width:min(585px,parent.width);title:Theme.t("Файлы SSH-ключей","SSH key files");}
+    if Platform.sub=="vault-list":VerticalLayout{width:min(585px,parent.width);padding:16px;spacing:14px;
+        HorizontalLayout{height:36px;spacing:12px;Back{} Heading{text:Theme.t("Хранилища","Vaults");font-size:18px;}}
+        Choices{data:Platform.vault-list;}
+    }
+    if Platform.sub==""&&Platform.has-vault:VaultHome{width:min(740px,parent.width);}
+}

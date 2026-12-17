@@ -1,0 +1,35 @@
+name: tero
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: tero
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run init.sh}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U tero"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    restart: unless-stopped
+  tero:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    environment:
+      DATABASE_URL: postgres://tero:${DB_PASSWORD}@db:5432/tero
+      TERO_MASTER: ${TERO_MASTER:?Run init.sh}
+      TERO_PUBLIC_URL: ${TERO_PUBLIC_URL:-}
+      TERO_BOOTSTRAP: ${TERO_BOOTSTRAP:?Run init.sh}
+      TERO_LOG_MIB: ${TERO_LOG_MIB:-1024}
+      TERO_DAYS: ${TERO_DAYS:-7}
+      TERO_WORKERS: ${TERO_WORKERS:-1}
+    ports: ["127.0.0.1:8940:8940"]
+    depends_on:
+      db: {condition: service_healthy}
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+volumes:
+  database: {}

@@ -27,6 +27,7 @@ mod desktop;
 mod files;
 mod folders;
 mod forms;
+mod glass;
 mod graphics;
 mod latency;
 mod layouts;
@@ -34,6 +35,7 @@ mod layouts;
 mod mcp_tests;
 mod panes;
 mod picker;
+mod platform;
 mod plugins;
 mod preferences;
 mod profile;
@@ -72,6 +74,9 @@ fn icon(name: &str) -> Image {
         "settings",
         "key",
         "command",
+        "ai",
+        "logs",
+        "vault",
         "upload",
         "download",
         "plus",
@@ -89,6 +94,7 @@ fn icon(name: &str) -> Image {
     .unwrap_or_default()
 }
 enum Event {
+    Platform(Box<platform::Update>),
     Progress(String, tero_ssh::Progress),
     ChangedKey(String, tero_ssh::ChangedKey),
     Ready(String, Arc<Session>),
@@ -152,6 +158,7 @@ struct Health {
     history: Vec<u32>,
 }
 struct State {
+    hub: platform::Hub,
     extensions: plugins::Registry,
     wallpaper: wallpaper::Loader,
     style: profile::Style,
@@ -189,11 +196,12 @@ impl State {
             .retain(|id| extensions.contains_key(id) && seen.insert(id.clone()));
         let icons = [
             "server", "clock", "star", "terminal", "folder", "branch", "grid", "split", "network",
-            "settings", "lua", "command", "pulse", "display",
+            "settings", "lua", "command", "pulse", "display", "ai", "logs", "vault",
         ]
         .map(|s| (s.into(), icon(s)))
         .into();
         Self {
+            hub: platform::Hub::load(&c),
             extensions,
             wallpaper: Default::default(),
             tiling: Default::default(),
@@ -418,6 +426,10 @@ impl State {
                     .map(|h| self.host_item(h))
                     .unwrap_or_default();
                 item.id = t.id.as_str().into();
+                if t.host.starts_with("gateway/") {
+                    item.title = t.host.trim_start_matches("gateway/").into();
+                    item.pic = self.icons["terminal"].clone();
+                }
                 if let Some(g) = &t.graphic {
                     item.title = format!("{} · {}", g.protocol(), item.title).into();
                 } else if t.bash.is_some() {
@@ -449,6 +461,16 @@ impl State {
         }
         if ui.get_mcp_open() {
             tool("agents", "MCP", "network");
+        }
+        let platform = ui.global::<Platform>();
+        if platform.get_ai_tab() {
+            tool("hub-ai", "Tero AI", "ai");
+        }
+        if platform.get_logs_tab() {
+            tool("hub-logs", self.tr("Журналы", "Logs"), "logs");
+        }
+        if platform.get_vault_tab() {
+            tool("hub-vault", "Vault", "vault");
         }
         // Keep the visual order across status updates. New tabs follow the existing ones.
         let order: HashMap<_, _> = ui
@@ -485,6 +507,36 @@ impl State {
     }
     fn act(&mut self, ui: &App, op: &str, id: &str) -> Result<()> {
         ui.global::<Theme>().set_tooltip("".into());
+        ui.global::<Bus>().set_quick_pane("".into());
+        if op.starts_with("hub") {
+            return self.hub_action(ui, op, id);
+        }
+        if !ui.global::<Platform>().get_page().is_empty()
+            && matches!(
+                op,
+                "home"
+                    | "new"
+                    | "edit"
+                    | "nav"
+                    | "keys"
+                    | "quick"
+                    | "graphics"
+                    | "desk"
+                    | "sftp-hosts"
+                    | "style"
+                    | "tab"
+                    | "connect"
+                    | "settings"
+                    | "vault-setup"
+                    | "agents"
+                    | "lua"
+                    | "files"
+                    | "resume-prefs"
+                    | "jump"
+            )
+        {
+            self.hub_action(ui, "hub-hide", "")?;
+        }
         let was_browser = ui.get_browser();
         if matches!(op, "tab" | "jump") && id == "sftp" {
             self.dismiss(ui);
@@ -539,6 +591,13 @@ impl State {
             | "prompt" | "next-host" | "prev-host" => self.workspace(ui, op, id)?,
             "window" => desktop::chrome(ui, id),
             "agents" => self.open_mcp(ui),
+            "owner-create" | "owner-copy" | "owner-open" | "owner-changed" => {
+                self.owner_action(ui, op)?
+            }
+            "vault-setup" => {
+                self.preferences(ui, op)?;
+                self.owner_settings(ui)?;
+            }
             "settings" | "monitor" | "appearance" | "keys" | "data" | "commands" | "events"
             | "save-prefs" | "reset-prefs" | "geo-file" | "resume-prefs" | "close-prefs" => {
                 self.preferences(ui, op)?
@@ -553,7 +612,11 @@ impl State {
                 } else {
                     (index + 1) % ids.len()
                 };
+                if !ui.global::<Platform>().get_page().is_empty() {
+                    self.hub_action(ui, "hub-hide", "")?;
+                }
                 match ids[next].as_str() {
+                    op @ ("hub-ai" | "hub-logs" | "hub-vault") => self.hub_action(ui, op, "")?,
                     "agents" => self.open_mcp(ui),
                     "lua" => self.lua_action(ui, "lua")?,
                     "resume-prefs" => self.preferences(ui, "resume-prefs")?,
@@ -690,7 +753,12 @@ impl State {
                     self.dismiss(ui)
                 }
             }
-            "jump" if matches!(id, "resume-prefs" | "lua" | "agents") => {
+            "jump"
+                if matches!(
+                    id,
+                    "resume-prefs" | "lua" | "agents" | "hub-ai" | "hub-logs" | "hub-vault"
+                ) =>
+            {
                 self.dismiss(ui);
                 self.act(ui, id, "")?;
             }
@@ -766,8 +834,32 @@ impl State {
             "focus" => {
                 self.focus_tile(ui, id);
             }
-            "copy" => arboard::Clipboard::new()?.set_text(self.tab(id)?.screen.selected())?,
-            "paste" => {
+            "terminal-menu" if self.c.prefs.quick_actions => {
+                let t = self.tab(id)?;
+                if ui.get_focused() == id && t.phase.code == 0 && t.graphic.is_none() {
+                    ui.global::<Bus>().set_quick_copy(t.screen.has_selection());
+                    ui.global::<Bus>().set_quick_pane(id.into());
+                }
+            }
+            "select-all" => {
+                let t = self.tab(id)?;
+                t.screen.select_all();
+                t.dirty = true;
+                self.paint(ui);
+            }
+            "copy" | "copy-selection" => {
+                let t = self.tab(id)?;
+                let text = t.screen.selected();
+                if !text.is_empty() {
+                    arboard::Clipboard::new()?.set_text(text)?;
+                }
+                if op == "copy-selection" {
+                    t.screen.clear_selection();
+                    t.dirty = true;
+                    self.paint(ui);
+                }
+            }
+            "paste" | "terminal-menu" => {
                 let text = arboard::Clipboard::new()?.get_text()?;
                 ensure!(text.len() < 1_048_576, "Clipboard too large");
                 let t = self.tab(id)?;
@@ -904,6 +996,10 @@ fn main() {
         return;
     }
     if let Err(e) = run() {
+        if std::env::args_os().any(|arg| arg == "--snapshot") {
+            eprintln!("{e:#}");
+            std::process::exit(2);
+        }
         rfd::MessageDialog::new()
             .set_title("Tero")
             .set_description(format!("{e:#}"))
@@ -918,6 +1014,15 @@ fn run() -> Result<()> {
         .build()?;
     let _guard = rt.enter();
     let args: Vec<_> = std::env::args().collect();
+    if let Some(pos) = args.iter().position(|a| a == "--snapshot")
+        && let Some(view) = args.get(pos + 2)
+        && view.starts_with("view-")
+    {
+        ensure!(
+            views::NAMES.contains(&view.as_str()),
+            "Unknown snapshot scene"
+        );
+    }
     let demo_mode = args.iter().any(|a| a == "--demo");
     let db = if demo_mode {
         None
@@ -983,6 +1088,7 @@ fn run() -> Result<()> {
         }
     }
     let ui = App::new()?;
+    glass::bind(&ui);
     let (tx, mut rx) = mpsc::channel(256);
     let state = Rc::new(RefCell::new(State::new(db, c, tx.clone())));
     {
@@ -1101,16 +1207,8 @@ fn run() -> Result<()> {
     let s = state.clone();
     let weak = ui.as_weak();
     ui.global::<Bus>().on_mouse(move |id, k, x, y| {
-        let mut app = s.borrow_mut();
-        if let Ok(t) = app.tab(&id) {
-            let seq = t.screen.mouse(k, x.max(0) as usize, y.max(0) as usize);
-            if !seq.is_empty() {
-                let _ = t.tx.try_send(Input::Data(seq.into_bytes()));
-            }
-            t.dirty = true;
-            if let Some(ui) = weak.upgrade() {
-                app.paint(&ui);
-            }
+        if let Some(ui) = weak.upgrade() {
+            s.borrow_mut().terminal_mouse(&ui, &id, k, x, y);
         }
     });
     if !demo_mode {
@@ -1153,7 +1251,11 @@ fn run() -> Result<()> {
             }
         }
     })?;
-    let tray = desktop::tray();
+    let tray = if snapshot.is_none() {
+        desktop::tray()
+    } else {
+        None
+    };
     let mut hidden = false;
     let mut marked = false;
     let mut trust_visible = false;
@@ -1188,6 +1290,10 @@ fn run() -> Result<()> {
             );
         }
     });
+    if snapshot.is_some() {
+        ui.window()
+            .set_position(slint::PhysicalPosition::new(-30000, -30000));
+    }
     ui.show()?;
     if bench {
         let hosts = state
@@ -1200,6 +1306,28 @@ fn run() -> Result<()> {
             .collect::<Vec<_>>();
         for id in hosts {
             state.borrow_mut().connect(&ui, &id, false)?
+        }
+    }
+    if snapshot.is_none()
+        && args
+            .iter()
+            .any(|a| a == "--ai" || (demo_mode && a == "--bench-ai"))
+    {
+        state.borrow_mut().act(&ui, "hub-ai", "")?;
+    }
+    if snapshot.is_none() && args.iter().any(|a| a == "--vault") {
+        state.borrow_mut().act(&ui, "hub-vault", "")?;
+    }
+    if snapshot.is_none()
+        && let Some(i) = args.iter().position(|a| a == "--vault-setup")
+    {
+        state.borrow_mut().act(&ui, "vault-setup", "")?;
+        if let Some(url) = args
+            .get(i + 1)
+            .filter(|s| s.starts_with("http://") || s.starts_with("https://"))
+        {
+            ui.global::<Draft>().set_owner_url(url.as_str().into());
+            state.borrow_mut().act(&ui, "owner-changed", "")?;
         }
     }
     if let Some(i) = snapshot {

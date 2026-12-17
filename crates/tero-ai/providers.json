@@ -1,0 +1,49 @@
+[
+  {
+    "name": "OpenAI",
+    "url": "https://api.openai.com/v1",
+    "models": ["gpt-4.1-mini", "gpt-5.4-mini", "gpt-5.4", "gpt-5-mini", "gpt-4.1"]
+  },
+  {
+    "name": "Anthropic",
+    "url": "https://api.anthropic.com/v1",
+    "models": ["claude-sonnet-4-6", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5", "claude-haiku-4-5"]
+  },
+  {
+    "name": "Gemini",
+    "url": "https://generativelanguage.googleapis.com/v1beta",
+    "models": ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+  },
+  {
+    "name": "DeepSeek",
+    "url": "https://api.deepseek.com",
+    "models": ["deepseek-flash", "deepseek-v4-pro"]
+  },
+  {
+    "name": "OpenRouter",
+    "url": "https://openrouter.ai/api/v1",
+    "models": ["openai/gpt-4.1-mini", "anthropic/claude-sonnet-4.6", "openai/gpt-5.4-mini", "openai/gpt-oss-120b"]
+  },
+  {
+    "name": "Groq",
+    "url": "https://api.groq.com/openai/v1",
+    "models": ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+  },
+  {
+    "name": "Mistral",
+    "url": "https://api.mistral.ai/v1",
+    "models": ["mistral-small-latest", "mistral-large-latest", "codestral-latest"]
+  },
+  {
+    "name": "xAI",
+    "url": "https://api.x.ai/v1",
+    "models": ["grok-4.7", "grok-4.20", "grok-4.7-latest"]
+  },
+  {
+    "name": "Ollama",
+    "url": "http://127.0.0.1:11434/v1",
+    "models": ["llama3.2", "qwen3", "gpt-oss:20b", "gemma3"]
+  },
+  {"name": "LM Studio", "url": "http://127.0.0.1:1234/v1", "models": []},
+  {"name": "Custom", "url": "", "models": []}
+]

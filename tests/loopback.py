@@ -85,7 +85,75 @@ class Host(asyncssh.SSHServer):
     def server_requested(self, listen_host, listen_port):
         return listen_host=="127.0.0.1" and listen_port>1024
 
+fixture = None
+manual_service = asyncio.Event()
+
+async def health(reader, writer):
+    try:
+        await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), timeout=3)
+        writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nready")
+        await writer.drain()
+    except (TimeoutError, asyncio.IncompleteReadError, ConnectionError):
+        pass
+    finally:
+        writer.close()
+
+# Only exact commands for IDs created by this run can reach Docker.
+docker_commands = {}
+containers = []
+
+def create_containers():
+    for alias, health in [("fixture-ok", "true"), ("fixture-bad", "false")]:
+        cid = subprocess.check_output(["docker", "run", "-d", "--network=none",
+            "--memory=80m", "--cpus=0.25", "--read-only", "--cap-drop=ALL",
+            "--health-cmd=" + health, "--health-interval=1s", "--health-retries=1",
+            "ubuntu:24.04", "sh", "-c", "trap 'exit 0' TERM; while :; do sleep 1; done"], text=True).strip()
+        containers.append(cid)
+        subprocess.run(["docker", "stop", "-t", "4", cid], check=True, stdout=subprocess.DEVNULL)
+        for fmt in ["{{.State.Running}}", "{{.Id}} {{.State.Status}}", "{{.State.Status}} {{.State.ExitCode}}"]:
+            docker_commands[f"docker inspect --format '{fmt}' {alias}"] = ["inspect", "--format", fmt, cid]
+        fmt = "{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}"
+        docker_commands[f"docker inspect --format '{fmt}' {cid}"] = ["inspect", "--format", fmt, cid]
+        docker_commands[f"docker start {cid}"] = ["start", cid]
+        docker_commands[f"docker stop -t 10 {cid}"] = ["stop", "-t", "10", cid]
+
 async def run(proc):
+    if proc.command in docker_commands:
+        result = await asyncio.to_thread(subprocess.run, ["docker", *docker_commands[proc.command]],
+                                         capture_output=True, text=True, timeout=16)
+        proc.stdout.write(result.stdout)
+        proc.exit(result.returncode)
+        return
+    if proc.command == "tero-test-failed-install":
+        proc.stdout.write("progress " * 400 + "\nmissing package\npassword=sample-only\n")
+        proc.exit(100)
+        return
+    if proc.command == "sleep 35":
+        # Hold the SSH channel open beyond the agent's deadline. No shell is invoked.
+        await asyncio.sleep(35)
+        if not proc.channel.is_closing():
+            proc.exit(0)
+        return
+    if proc.command == "systemctl is-active tero-manual || true":
+        proc.stdout.write("active\n" if manual_service.is_set() else "failed\n")
+        proc.exit(0)
+        return
+    if proc.command == "systemctl restart tero-manual":
+        manual_service.set()
+        proc.exit(0)
+        return
+    if proc.command == "systemctl is-active tero-broken || true":
+        proc.stdout.write("failed\n")
+        proc.exit(0)
+        return
+    if fixture and proc.command == "systemctl is-active tero-fixture || true":
+        proc.stdout.write("active\n" if fixture.is_serving() else "failed\n")
+        proc.exit(0)
+        return
+    if fixture and proc.command == "systemctl restart tero-fixture":
+        await fixture.start_serving()
+        proc.exit(0)
+        return
     # Exercise only the checked-in ZIP helper, with a fixed disposable source.
     helper = pathlib.Path(__file__).parents[1] / "crates/tero-ssh/src/download_zip.py"
     if proc.command and proc.command.replace("\r\n", "\n") == "python3 -I -c '" + helper.read_text(encoding="utf-8") + "'":
@@ -106,15 +174,17 @@ async def run(proc):
         proc.stdout.write("ok\n")
         proc.exit(0)
     else:
-        # Keep the readiness line visible even after the optional history burst.
-        if os.environ.get("TERO_TEST_VOLUME"):
-            for n in range(500):
-                proc.stdout.write(f"line {n}   local test   status 200   application worker connected\r\n")
+        # Multiplayer compares the application's output, without a second PTY echo.
+        if fixture and proc.get_terminal_type():
+            proc.channel.set_echo(False)
         proc.stdout.write("ready\r\n")
         if hasattr(proc.channel, 'test_display'):
             _, cookie = proc.channel.test_display
             await proc.channel.get_connection().create_x11_connection(
                 lambda: XClient(proc,cookie), '127.0.0.1', 12345)
+        if os.environ.get("TERO_TEST_VOLUME"):
+            for n in range(500):
+                proc.stdout.write(f"line {n}   local test   status 200   application worker connected\r\n")
         while True:
             try:
                 line=await proc.stdin.readline()
@@ -163,9 +233,8 @@ if os.environ.get("TEST_LOG"):
 ports=[]
 async def main():
     key=asyncssh.generate_private_key('ssh-ed25519')
-    # Keep PID-based readiness markers isolated from previous runs and the SFTP root.
-    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as scratch:
-        global test_key, vnc_port
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as bench:
+        global test_key, vnc_port, fixture
         vnc = await asyncio.start_server(framebuffer,'127.0.0.1',0)
         vnc_port = vnc.sockets[0].getsockname()[1]
         test_key=str(pathlib.Path(d)/"tero")
@@ -177,11 +246,30 @@ async def main():
             servers.append(s)
             ports.append(s.get_port())
         p=await asyncio.start_server(proxy,"127.0.0.1",0)
-        env=dict(os.environ,TMP=scratch,TEMP=scratch,TMPDIR=scratch,
-            TERO_TEST_VNC=str(vnc_port),TERO_TEST_PORTS=','.join(map(str,ports+[p.sockets[0].getsockname()[1]])),
+        env=dict(os.environ,TERO_TEST_VNC=str(vnc_port),TERO_TEST_PORTS=','.join(map(str,ports+[p.sockets[0].getsockname()[1]])),
             TERO_TEST_KEY=key.get_fingerprint(),TERO_TEST_FILE=test_key)
         args=sys.argv[1:] or ['cargo','test','--release','-p','tero-ssh','--test','live','--','--ignored','--nocapture']
-        result=await asyncio.to_thread(subprocess.run,args,env=env)
-        return result.returncode
+        # Windows reuses PIDs. Never read a previous run's .ready or .trust file.
+        if any(pathlib.Path(arg).name in {"first_login.py", "memory.ps1", "visual_matrix.py", "latency.py"} for arg in args):
+            env.update(TMP=bench, TEMP=bench, TMPDIR=bench)
+        if "admin/integration.cjs" in args:
+            for _ in range(min(250, int(env.get("TERO_TEST_LOAD_HOSTS") or 0))):
+                listener = await asyncssh.create_server(Host,"127.0.0.1",0,server_host_keys=[key],
+                    gss_host="localhost", process_factory=run)
+                servers.append(listener)
+            env["TERO_TEST_LOAD_PORTS"] = ",".join(str(s.get_port()) for s in servers[2:])
+            fixture = await asyncio.start_server(health, '127.0.0.1', 0, start_serving=False)
+            env["TERO_TEST_HTTP"] = "http://127.0.0.1:" + str(fixture.sockets[0].getsockname()[1])
+        try:
+            if fixture and env.get("TERO_TEST_DOCKER") == "1":
+                await asyncio.to_thread(create_containers)
+            result=await asyncio.to_thread(subprocess.run,args,env=env)
+            return result.returncode
+        finally:
+            for cid in containers:
+                subprocess.run(["docker", "rm", "-f", cid], check=True, stdout=subprocess.DEVNULL)
+            if fixture:
+                fixture.close()
+                await fixture.wait_closed()
 if __name__=="__main__":
     sys.exit(asyncio.run(main()))

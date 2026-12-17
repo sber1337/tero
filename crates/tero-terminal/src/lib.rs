@@ -122,11 +122,36 @@ impl Screen {
         }
         false
     }
+    pub fn snapshot(&self, history: bool) -> String {
+        let last = self.term.screen_lines() as i32 - self.term.grid().display_offset() as i32;
+        let count = if history {
+            200
+        } else {
+            self.term.screen_lines() as i32
+        };
+        let mut lines = Vec::new();
+        for y in (last - count).max(self.term.topmost_line().0)..last {
+            let line: String = (0..self.term.columns())
+                .map(|x| self.term.grid()[Line(y)][Column(x)].c)
+                .collect();
+            lines.push(line.trim_end().to_owned());
+        }
+        lines.join("\n").trim_end().chars().take(16384).collect()
+    }
     pub fn selected(&self) -> String {
         self.term.selection_to_string().unwrap_or_default()
     }
     pub fn has_selection(&self) -> bool {
         self.term.selection.as_ref().is_some_and(|s| !s.is_empty())
+    }
+    pub fn select_all(&mut self) {
+        let start = Point::new(self.term.topmost_line(), Column(0));
+        let end = Point::new(self.term.bottommost_line(), self.term.last_column());
+        let mut selection = Selection::new(SelectionType::Simple, start, Side::Left);
+        selection.update(end, Side::Right);
+        self.anchor = None;
+        self.term.selection = Some(selection);
+        self.dirty = true;
     }
     pub fn alternate_screen(&self) -> bool {
         self.term.mode().contains(TermMode::ALT_SCREEN)
@@ -320,6 +345,23 @@ mod tests {
         assert_eq!(spans[1].fg, p.ansi[1]);
         assert_eq!(spans[2].fg, 0x010203);
         assert_eq!(spans[3].bg, p.cursor);
+    }
+    #[test]
+    fn paste_preserves_text_and_uses_the_active_terminal_mode() {
+        let mut screen = Screen::new(40, 4, 5000);
+        assert_eq!(screen.paste("a\r\nб\nc"), "a\rб\rc");
+        screen.feed(b"\x1b[?2004h");
+        assert_eq!(screen.paste("a\nб\x1b[201~"), "\x1b[200~a\nб[201~\x1b[201~");
+    }
+
+    #[test]
+    fn select_all_includes_history_and_cancels_drag() {
+        let mut screen = Screen::new(40, 4, 5000);
+        screen.feed("first\r\n2\r\n3\r\n4\r\nпять".as_bytes());
+        screen.mouse(0, 0, 0);
+        screen.select_all();
+        screen.mouse(2, 1, 0);
+        assert_eq!(screen.selected().trim_end(), "first\n2\n3\n4\nпять");
     }
     #[test]
     fn inclusive_selection_both_directions() {

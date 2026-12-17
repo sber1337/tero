@@ -1,0 +1,174 @@
+import {Theme,Label,Pic,Btn,Bus} from "../foundations/base.slint";
+import {Platform,Entry,Action,Choices} from "platform.slint";
+import {ScrollView} from "std-widgets.slint";
+import {Glass} from "glass.slint";
+
+component AccessMenu inherits Rectangle {
+    in property<bool> preview;
+    private property<int> cursor:-1;
+    private property<[string]> ids:["Chat","Read Only","Ask","Full Access"];
+    init=>{if !root.preview{keys.focus();}}
+    changed preview=>{if !self.preview{keys.focus();}}
+    keys:=FocusScope{
+        key-pressed(e)=>{
+            if e.text==Key.DownArrow{root.cursor=mod(root.cursor+1,4);return accept;}
+            if e.text==Key.UpArrow{root.cursor=root.cursor<=0?3:root.cursor - 1;return accept;}
+            if e.text==Key.Return&&root.cursor>=0{Bus.act("hub-mode",root.ids[root.cursor]);return accept;}
+            return reject;
+        }
+    }
+    for mode[i] in [
+        {ic:@image-url("../../assets/icons/chat.svg"),title:Theme.t("Только чат","Chat only"),color:Theme.ai},
+        {ic:@image-url("../../assets/icons/eye.svg"),title:Theme.t("Только чтение","Read only"),color:Theme.logs},
+        {ic:@image-url("../../assets/icons/key.svg"),title:Theme.t("Спрашивать каждый раз","Ask every time"),color:Theme.folder},
+        {ic:@image-url("../../assets/icons/terminal.svg"),title:Theme.t("Все права","Full access"),color:Theme.amber}
+    ]:Rectangle{
+        x:6px;y:6px+i*36px+(i==3?7px:0px);height:36px;width:parent.width - 12px;
+        border-radius:8px;
+        background:area.has-hover||root.cursor==i?Theme.hover:transparent;
+        animate background{duration:Theme.feedback;}
+        Pic{x:10px;width:16px;height:16px;source:mode.ic;tint:mode.color;}
+        Label{x:36px;width:parent.width - 62px;text:mode.title;font-size:13px;font-weight:Platform.mode==root.ids[i]?600:450;}
+        if Platform.mode==root.ids[i]:Pic{x:parent.width - 24px;source:@image-url("../../assets/icons/state-ok.svg");tint:Theme.green;width:15px;height:15px;}
+        area:=TouchArea{mouse-cursor:pointer;clicked=>{Bus.act("hub-mode",root.ids[i]);}}
+        accessible-role:button;accessible-label:mode.title;accessible-action-default=>{Bus.act("hub-mode",root.ids[i]);}
+    }
+    Rectangle{x:12px;y:117px;width:parent.width - 24px;height:1px;background:#282828;}
+}
+
+component ModelForm inherits Rectangle {
+    ScrollView{content-width:self.visible-width;
+        VerticalLayout{width:parent.width;alignment:start;padding:12px;spacing:7px;
+            Action{left:true;soft:true;title:Platform.provider;icon:Platform.model-icon(Platform.provider);accent:Platform.model-color(Platform.provider);op:"hub-providers";
+                Pic{x:parent.width - 27px;source:@image-url("../../assets/icons/down.svg");width:14px;height:14px;}
+            }
+            Entry{icon:@image-url("../../assets/icons/globe.svg");hint:Theme.t("Адрес API","API URL");value<=>Platform.url;}
+            HorizontalLayout{height:36px;spacing:4px;
+                Entry{icon:@image-url("../../assets/icons/model.svg");accent:Theme.ai;hint:Theme.t("Модель","Model");value<=>Platform.ai-model;}
+                Action{width:34px;soft:true;icon:@image-url("../../assets/icons/down.svg");tip:Theme.t("Выбрать модель","Choose model");op:"hub-presets";}
+            }
+            Entry{icon:@image-url("../../assets/icons/key.svg");accent:Theme.folder;password:true;hint:Theme.t("Ключ API","API key");value<=>Platform.api-key;accept=>{Bus.act("hub-save","");}}
+            Rectangle{height:31px;
+                Label{x:4px;text:Theme.t("Только текст","Text only");font-size:13px;}
+                Rectangle{x:parent.width - 38px;width:34px;height:20px;border-radius:10px;background:Platform.plain?Theme.primary:toggle.has-hover?#505050:#343434;
+                    Rectangle{x:Platform.plain?17px:3px;width:14px;height:14px;border-radius:7px;background:Platform.plain?Theme.surface:Theme.ink;
+                        animate x{duration:Theme.speed;easing:ease-out;}
+                    }
+                }
+                toggle:=TouchArea{mouse-cursor:pointer;clicked=>{Bus.act("hub-plain","");}}
+            }
+            HorizontalLayout{height:36px;spacing:7px;
+                Rectangle{width:16px;Pic{source:@image-url("../../assets/icons/lock.svg");width:15px;height:15px;}}
+                Label{font-size:12px;color:Theme.muted;wrap:word-wrap;text:Theme.t("Ключ хранится на этом устройстве.","Your key stays on this device.");}
+                Action{width:106px;light:true;title:Theme.t("Сохранить","Save");op:"hub-save";}
+            }
+        }
+    }
+}
+
+component ConfirmMenu inherits Rectangle {
+    in property<bool> grant;
+    VerticalLayout{padding:14px;spacing:8px;
+        HorizontalLayout{height:24px;spacing:8px;
+            Rectangle{width:18px;Pic{source:root.grant?@image-url("../../assets/icons/terminal.svg"):@image-url("../../assets/icons/trash.svg");tint:root.grant?Theme.amber:Theme.red;}}
+            Label{text:root.grant?Theme.t("Разрешить все команды?","Allow all commands?"):Theme.t("Удалить диалог?","Delete conversation?");font-size:14px;font-weight:600;}
+        }
+        ScrollView{content-width:self.visible-width;
+            Text{width:parent.width - 5px;height:self.preferred-height;wrap:word-wrap;font-size:13px;color:Theme.hint;text:root.grant?Platform.review:Platform.chat-name;}
+        }
+        HorizontalLayout{height:34px;spacing:8px;
+            Action{title:Theme.t("Отмена","Cancel");op:"hub-back";soft:true;}
+            Action{title:root.grant?Theme.t("Разрешить","Allow"):Theme.t("Удалить","Delete");op:root.grant?"hub-allow":"hub-confirm-delete";danger:!root.grant;soft:!root.grant;light:root.grant;}
+        }
+    }
+}
+
+component HistoryMenu inherits Rectangle {
+    VerticalLayout{padding:8px;spacing:7px;
+        HorizontalLayout{height:36px;spacing:4px;
+            Entry{value<=>Platform.chat-name;hint:Theme.t("Название","Name");accept=>{Bus.act("hub-rename","");}}
+            Action{icon:@image-url("../../assets/icons/state-ok.svg");tip:Theme.t("Переименовать","Rename");op:"hub-rename";width:34px;soft:true;}
+            Action{icon:@image-url("../../assets/icons/trash.svg");tip:Theme.t("Удалить","Delete");op:"hub-delete";width:34px;danger:true;}
+        }
+        Rectangle{height:1px;background:Theme.edge;}
+        Choices{data:Platform.conversations;compact:true;menu:true;}
+    }
+}
+
+component ModelMenu inherits Rectangle {
+    VerticalLayout{padding:6px;spacing:4px;
+        Entry{value<=>Platform.model-search;icon:@image-url("../../assets/icons/search.svg");
+            hint:Platform.loading-models?Theme.t("Обновляем список…","Refreshing models…"):Theme.t("Поиск модели","Search models");
+            edited=>{Bus.act("hub-filter-models","");}
+            accept=>{if Platform.choices.length==1{Bus.act("hub-model",Platform.choices[0].id);}}
+        }
+        if Platform.choices.length>0:Choices{compact:true;menu:true;min-height:0px;}
+        if Platform.choices.length==0:Label{horizontal-alignment:center;font-size:13px;color:Theme.muted;
+            text:Platform.model-search!=""?Theme.t("Ничего не найдено","No matches"):Platform.loading-models?Theme.t("Загрузка…","Loading…"):Theme.t("Введите модель в настройках","Enter a model in settings");}
+        if Platform.model-error:Label{height:20px;x:6px;font-size:12px;color:Theme.muted;text:Theme.t("Список из API недоступен","API list unavailable");}
+        Rectangle{height:1px;background:Theme.edge;}
+        if Platform.sub=="models":Action{icon:@image-url("../../assets/icons/settings.svg");title:Theme.t("Модель и ключ API","Model and API key");left:true;op:"hub-settings";}
+        if Platform.sub=="presets":Action{icon:@image-url("../../assets/icons/back.svg");title:Theme.t("Назад","Back");left:true;op:"hub-back";}
+    }
+}
+
+component OptionMenu inherits Rectangle {
+    private property<bool> providers:Platform.sub=="providers";
+    VerticalLayout{padding:6px;spacing:5px;
+        if Platform.choices.length>0:Choices{compact:true;menu:true;}
+        if Platform.choices.length==0:VerticalLayout{alignment:center;spacing:6px;
+            Label{height:26px;font-size:13px;text:Theme.t("В каталоге нет серверов","No servers in your catalog");horizontal-alignment:center;color:Theme.hint;}
+            Action{title:Theme.t("Добавить сервер","Add server");icon:@image-url("../../assets/icons/plus.svg");op:"new";soft:true;}
+        }
+        if root.providers:Rectangle{height:1px;background:Theme.edge;}
+        if root.providers:Action{icon:@image-url("../../assets/icons/back.svg");title:Theme.t("Назад","Back");left:true;op:"hub-back";}
+    }
+}
+
+// All anchors are relative to the chat, including the narrow SSH side panel.
+export component ChatMenu inherits Rectangle {
+    in property<length> anchor-x;
+    in property<length> anchor-y;
+    in property<length> composer-y;
+    in property<length> trigger-width;
+    in-out property<bool> preview;
+    private property<bool> top:Platform.sub=="history"||Platform.sub=="delete";
+    private property<bool> models:Platform.sub=="models"||Platform.sub=="presets";
+    private property<bool> model:Platform.sub=="providers"||models||Platform.sub=="settings";
+    private property<bool> access:Platform.sub=="access";
+    private property<bool> on-trigger:outside.mouse-x>=anchor-x&&outside.mouse-x<=anchor-x + trigger-width
+        &&outside.mouse-y>=anchor-y - 8px&&outside.mouse-y<=anchor-y + 36px;
+    // Let the pointer cross the input on its way from the button to the menu.
+    private property<bool> crossing:outside.mouse-x>=anchor-x - 8px&&outside.mouse-x<=panel.x + panel.width
+        &&outside.mouse-y>=composer-y - 8px&&outside.mouse-y<=anchor-y + 36px;
+    private property<length> desired-width:access?244px:Platform.sub=="settings"?348px:top||models||Platform.sub=="grant"?312px:model?238px:264px;
+    private property<length> desired-height:access?163px:Platform.sub=="grant"?185px:Platform.sub=="delete"?146px
+        :Platform.sub=="settings"?276px:Platform.sub=="history"?67px+min(6,Platform.conversations.length)*36px
+        :models?95px+clamp(Platform.model-count,1,6)*36px+(Platform.model-error?24px:0px)
+        :Platform.choices.length==0?94px:12px+min(7,Platform.choices.length)*36px+(model?45px:0px);
+    outside:=TouchArea{
+        clicked=>{
+            if root.preview&&root.on-trigger{root.preview=false;}
+            else{Bus.act(Platform.sub=="providers"||Platform.sub=="presets"?"hub-dismiss":"hub-back","");}
+        }
+        scroll-event(e)=>{Bus.act("hub-dismiss","");return accept;}
+    }
+    Timer{
+        running:root.preview&&root.access&&outside.has-hover&&!root.crossing&&!block.has-hover;
+        interval:220ms;
+        triggered=>{Bus.act("hub-back","");}
+    }
+    panel:=Glass{
+        width:min(root.desired-width,parent.width - 16px);
+        height:min(root.desired-height,root.top?parent.height - root.anchor-y - 49px:root.composer-y - 16px);
+        x:clamp(root.anchor-x + (root.model?root.trigger-width - self.width:0px),8px,parent.width - self.width - 8px);
+        y:root.top?root.anchor-y + 41px:root.composer-y - self.height - 8px;
+        block:=TouchArea{}
+        if root.access:AccessMenu{preview:root.preview;}
+        if Platform.sub=="servers"||Platform.sub=="attach"||Platform.sub=="providers":OptionMenu{}
+        if root.models:ModelMenu{}
+        if Platform.sub=="settings":ModelForm{}
+        if Platform.sub=="history":HistoryMenu{}
+        if Platform.sub=="delete"||Platform.sub=="grant":ConfirmMenu{grant:Platform.sub=="grant";}
+    }
+}

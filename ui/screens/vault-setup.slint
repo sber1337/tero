@@ -1,0 +1,78 @@
+import {Theme,Label,Pic} from "../foundations/base.slint";
+import {Platform,Entry,Action,Back,Group,Heading,Caption,Choices} from "../components/platform.slint";
+import {ScrollView} from "std-widgets.slint";
+
+component Note inherits Text {
+    wrap:word-wrap;color:Theme.hint;font-size:13px;
+    vertical-stretch:0;
+}
+component Next inherits Action {
+    light:true;height:38px;icon:@image-url("../../assets/icons/arrow.svg");
+}
+
+export component VaultSetup inherits Rectangle {
+    private property<bool> busy:Platform.setup-busy!="";
+    ScrollView{content-width:self.visible-width;
+        VerticalLayout{width:parent.width;min-height:root.height;alignment:center;padding:16px;spacing:12px;
+            HorizontalLayout{height:36px;spacing:10px;
+                if !root.busy:Back{}
+                if root.busy:Pic{source:@image-url("../../assets/icons/clock.svg");tint:Theme.folder;}
+                Heading{font-size:20px;text:Platform.sub=="vps"?Theme.t("Выберите VPS","Choose a VPS"):
+                    Platform.sub=="address"?Theme.t("Адрес Vault","Vault address"):
+                    Platform.sub=="issue"?Theme.t("Создать My Key","Create My Key"):
+                    Platform.sub=="issued"?Theme.t("Ключ создан","Key created"):
+                    Theme.t("Установка Vault","Install Vault");}
+            }
+            if Platform.sub=="vps"&&!Platform.setup-empty:Group{height:min(340px,max(120px,root.height - 155px));
+                Choices{x:8px;y:8px;width:parent.width - 16px;height:parent.height - 16px;}
+            }
+            if Platform.sub=="vps":Note{text:Platform.setup-empty?
+                Theme.t("Добавьте VPS в каталог и подключитесь к нему по SSH.","Add a VPS to your catalog and connect over SSH."):
+                Theme.t("Подойдёт Ubuntu или Debian с Docker Compose v2 либо с этим пакетом в репозитории. Нужен root или sudo без пароля.","Use Ubuntu or Debian with Docker Compose v2 installed or available in apt. Sign in as root or use passwordless sudo.");}
+            if Platform.sub=="vps"&&Platform.setup-empty:Next{title:Theme.t("Добавить сервер","Add server");op:"new";}
+            if Platform.sub=="address"||Platform.sub=="review-vps"||Platform.sub=="installing":HorizontalLayout{spacing:8px;height:26px;
+                Pic{source:@image-url("../../assets/icons/server.svg");tint:Theme.logs;}
+                Label{text:Platform.setup-host;font-weight:600;}
+            }
+            if Platform.sub=="address":VerticalLayout{spacing:10px;vertical-stretch:0;
+                HorizontalLayout{height:36px;spacing:6px;
+                    Action{title:Theme.t("Без домена","No domain");active:!Platform.setup-domain;op:"hub-on-mode";arg:"ip";}
+                    Action{title:Theme.t("С доменом","Use a domain");active:Platform.setup-domain;op:"hub-on-mode";arg:"domain";}
+                }
+                Caption{text:Platform.setup-domain?Theme.t("Домен","Domain"):Theme.t("Публичный IPv4","Public IPv4");}
+                Entry{value<=>Platform.setup-address;icon:@image-url("../../assets/icons/globe.svg");accent:Theme.logs;hint:Platform.setup-domain?"vault.example.com":"203.0.113.10";}
+                Note{text:Platform.setup-domain?Theme.t("Направьте A-запись домена на этот VPS. Откройте порты 80 и 443.","Point the domain’s A record at this VPS. Open ports 80 and 443."):
+                    Theme.t("Vault будет доступен по HTTPS на этом IP. Откройте порты 80 и 443 для выпуска и продления сертификата.","Vault will use HTTPS at this IP. Open ports 80 and 443 to issue and renew the certificate.");}
+                Next{title:Theme.t("Проверить параметры","Review settings");op:"hub-on-review";}
+            }
+            if Platform.sub=="review-vps"||Platform.sub=="installing":VerticalLayout{spacing:11px;vertical-stretch:0;
+                Note{text:Platform.setup-url;color:Theme.ink;}
+                Note{text:Theme.t("Tero установит недостающие пакеты Docker и Compose, загрузит исходники в /opt/tero-vault и соберёт сервер на VPS. Сборка может занять несколько минут.","Tero will install missing Docker and Compose packages, upload sources to /opt/tero-vault and build the server on this VPS. This can take several minutes.");}
+                Note{text:Theme.t("PostgreSQL останется внутри Docker. Панель и API будут доступны по HTTPS. Контейнеры будут запускаться после перезагрузки.","PostgreSQL stays inside Docker. The admin panel and API will be public over HTTPS. Containers restart after a reboot.");}
+                Note{text:Theme.t("Нажимая «Установить», вы принимаете условия Let's Encrypt. Tero настроит продление сертификата и сохранит ключ владельца на этом устройстве.","By selecting Install you agree to the Let's Encrypt terms. Tero will set up renewal and save the owner key on this device.");}
+                if !root.busy:Next{title:Theme.t("Установить","Install");op:"hub-on-install";}
+            }
+            if Platform.sub=="issue"&&!root.busy:VerticalLayout{spacing:8px;vertical-stretch:0;
+                Note{text:Theme.t("Для личной синхронизации. Ключи команды создаются в веб-панели.","For personal sync. Create team keys in the web admin panel.");}
+                Caption{text:Theme.t("Адрес Tero Server","Tero Server URL");}
+                Entry{value<=>Platform.setup-url;hint:"https://vault.example.com";icon:@image-url("../../assets/icons/globe.svg");accent:Theme.logs;edited=>{Platform.setup-saved=false;Platform.setup-admin="";Platform.setup-otp="";}}
+                Caption{text:Theme.t("Название ключа","Key name");}
+                Entry{value<=>Platform.setup-name;icon:@image-url("../../assets/icons/key.svg");accent:Theme.folder;}
+                if Platform.setup-saved:Note{text:Theme.t("Tero использует сохранённый ключ владельца.","Tero will use your saved owner key.");}
+                if !Platform.setup-saved:Entry{value<=>Platform.setup-admin;password:true;icon:@image-url("../../assets/icons/lock.svg");hint:Theme.t("Ключ владельца или администратора","Owner or admin key");}
+                Entry{value<=>Platform.setup-otp;password:true;hint:Theme.t("Код 2FA, если включена","2FA code, if enabled");icon:@image-url("../../assets/icons/lock.svg");}
+                Next{title:Theme.t("Создать ключ","Create key");op:"hub-on-issue";}
+                Action{title:Theme.t("Установить на VPS","Install on a VPS");icon:@image-url("../../assets/icons/server.svg");accent:Theme.logs;op:"hub-on-hosts";}
+            }
+            if Platform.sub=="issued":VerticalLayout{spacing:10px;vertical-stretch:0;
+                Note{text:Platform.setup-url;color:Theme.ink;}
+                Note{text:Theme.t("Сохраните My Key для других устройств. Резервный ключ храните отдельно. После закрытия этой страницы скопировать их здесь будет нельзя.","Save My Key for other devices. Store the recovery key separately. You can only copy these keys here before leaving this page.");}
+                Action{title:Theme.t("Скопировать My Key","Copy My Key");icon:@image-url("../../assets/icons/copy.svg");op:"hub-on-copy";arg:"key";soft:true;}
+                Action{title:Theme.t("Скопировать резервный ключ","Copy recovery key");icon:@image-url("../../assets/icons/copy.svg");op:"hub-on-copy";arg:"recovery";soft:true;}
+                Next{title:Theme.t("Подключить","Connect");op:"hub-on-use";}
+            }
+            if root.busy:Note{text:Platform.setup-busy;color:Theme.folder;}
+            if Platform.setup-error!="":Note{text:Platform.setup-error;color:Theme.red;}
+        }
+    }
+}

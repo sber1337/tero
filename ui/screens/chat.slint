@@ -1,0 +1,341 @@
+import {Theme,Label,Pic,Btn,Bus,Item} from "../foundations/base.slint";
+import {Platform,Action,Group,Caption,Choices} from "../components/platform.slint";
+import {ChatMenu} from "../components/chat-menu.slint";
+import {Artwork} from "../components/motion.slint";
+import {ScrollView} from "std-widgets.slint";
+
+component ConversationList inherits Rectangle {
+    background:Theme.sidebar;
+    Rectangle{x:parent.width - 1px;width:1px;background:Theme.edge;}
+    VerticalLayout{padding:12px;spacing:8px;
+        Action{light:true;title:Theme.t("Новый чат","New chat");icon:@image-url("../../assets/icons/plus.svg");op:"hub-new";height:36px;}
+        Caption{height:34px;text:Theme.t("  Диалоги","  Chats");}
+        Choices{compact:true;data:Platform.conversations;}
+        Rectangle{height:1px;background:Theme.edge;}
+        Action{left:true;icon:@image-url("../../assets/icons/settings.svg");title:Theme.t("Настройки AI","AI settings");op:"hub-settings";}
+    }
+}
+
+component ToolIcon inherits Pic {
+    in property<string> kind;
+    width:17px;height:17px;
+    source:kind=="plan"?@image-url("../../assets/icons/list.svg"):kind=="search"?@image-url("../../assets/icons/globe.svg")
+        :kind=="open"?@image-url("../../assets/icons/server.svg")
+        :kind=="metrics"?@image-url("../../assets/icons/pulse.svg")
+        :kind=="logs"?@image-url("../../assets/icons/logs.svg")
+        :kind=="edit"||kind=="apply"?@image-url("../../assets/icons/edit.svg")
+        :@image-url("../../assets/icons/terminal.svg");
+    tint:kind=="plan"||kind=="search"?Theme.ai:kind=="edit"||kind=="apply"?Theme.folder:Theme.logs;
+}
+
+component Output inherits Rectangle {
+    in property<Item> record;
+    private property<bool> plan:record.group=="plan";
+    clip:true;
+    background:record.chosen?Theme.panel:toggle.has-hover?Theme.hover:transparent;
+    border-radius:Theme.radius;
+    Rectangle{x:0;y:0;height:34px;
+        ToolIcon{x:9px;kind:root.record.group;}
+        Label{x:35px;width:parent.width - (root.record.chosen?103px:67px);text:root.record.title+"  ·  "+root.record.subtitle;font-size:13px;color:root.record.state<0?Theme.red:Theme.hint;}
+        Pic{x:parent.width - (root.record.chosen?60px:26px);source:root.record.chosen?@image-url("../../assets/icons/down.svg"):@image-url("../../assets/icons/chevron-right.svg");width:14px;height:14px;}
+        toggle:=TouchArea{mouse-cursor:pointer;clicked=>{Bus.act("hub-output",root.record.id);}}
+        accessible-role:button;accessible-label:root.record.title+" "+root.record.subtitle;
+        accessible-action-default=>{Bus.act("hub-output",root.record.id);}
+        if root.record.chosen:Action{x:parent.width - 37px;width:34px;icon:@image-url("../../assets/icons/copy.svg");tip:Theme.t("Копировать","Copy");op:"hub-copy";arg:root.record.detail;}
+    }
+    if record.chosen:ScrollView{
+        x:11px;y:36px;width:parent.width - 17px;height:parent.height - 46px;content-width:self.visible-width;
+        content-height:details.preferred-height;
+        details:=TextInput{x:0px;y:0px;width:parent.visible-width;height:self.preferred-height;read-only:true;single-line:false;wrap:word-wrap;
+            text:root.record.detail;color:root.plan?Theme.ink:Theme.hint;font-family:root.plan?Theme.typeface:"Cascadia Mono";font-size:root.plan?14px:12px;vertical-alignment:top;}
+    }
+}
+
+component AnswerChoice inherits Rectangle {
+    in property<Item> option;
+    in property<int> number;
+    height:max(38px,caption.preferred-height + 16px);
+    background:hit.has-hover||focus.has-focus?Theme.hover:Theme.panel;
+    border-radius:Theme.radius;border-width:1px;
+    border-color:focus.has-focus?Theme.ai:hit.has-hover?#393939:Theme.edge;
+    accessible-role:button;accessible-label:option.title;
+    accessible-action-default=>{Bus.act("hub-answer",root.option.id);}
+    forward-focus:focus;
+    focus:=FocusScope{key-pressed(e)=>{
+        if e.text==Key.Return||e.text==" "{Bus.act("hub-answer",root.option.id);return accept;}
+        return reject;
+    }}
+    Label{x:10px;width:18px;text:root.number;color:Theme.ai;horizontal-alignment:center;font-size:13px;font-weight:600;}
+    caption:=Text{x:36px;width:parent.width - 68px;height:self.preferred-height;
+        text:root.option.title;wrap:word-wrap;font-size:14px;color:Theme.ink;}
+    Pic{x:parent.width - 25px;source:@image-url("../../assets/icons/arrow.svg");width:15px;height:15px;tint:hit.has-hover?Theme.ink:Theme.muted;}
+    hit:=TouchArea{mouse-cursor:pointer;clicked=>{Bus.act("hub-answer",root.option.id);}}
+}
+
+component Conversation inherits ScrollView {
+    content-width:self.visible-width;
+    private property<bool> follow:true;
+    private property<bool> waiting:Platform.answering;
+    changed waiting=>{if self.waiting{self.follow=true;self.content-y=min(0px,self.visible-height - self.content-height);}}
+    changed content-height=>{if self.follow{self.content-y=min(0px,self.visible-height - self.content-height);}}
+    scrolled=>{root.follow=self.content-height + self.content-y - self.visible-height<36px;}
+    VerticalLayout{width:parent.width;alignment:start;spacing:6px;padding-top:12px;padding-bottom:15px;padding-right:10px;
+        for m[i] in Platform.messages:Rectangle{
+            private property<bool> user:m.meta=="user";
+            // Tool status and assistant block position are independent.
+            private property<bool> first:m.meta=="assistant"&&m.state==1;
+            clip:true;
+            private property<length> gap:first?38px:user?12px:2px;
+            plan-size:=Text{visible:false;width:parent.width - 40px;wrap:word-wrap;font-size:14px;text:m.group=="plan"&&m.chosen?m.detail:"";}
+            height:m.meta=="tool"?(!m.chosen?34px:m.group=="plan"?min(190px,plan-size.preferred-height + 50px):clamp(root.visible-height*0.52,110px,210px)):gap + box.height + (user?32px:0px);
+            if user&&!Platform.busy&&Platform.review==""&&!Platform.editing-prompt:HorizontalLayout{
+                x:parent.width - self.width;y:box.y + box.height + 2px;width:62px;height:30px;spacing:2px;
+                Action{width:30px;height:30px;size:15px;icon:@image-url("../../assets/icons/edit.svg");tip:Theme.t("Изменить сообщение","Edit message");op:"hub-edit-message";arg:m.id;}
+                Action{width:30px;height:30px;size:15px;icon:@image-url("../../assets/icons/reload.svg");tip:Theme.t("Повторить в новом чате без доступа к серверу","Retry in a new chat without server access");op:"hub-retry-message";arg:m.id;}
+            }
+            if m.meta=="tool":Output{record:m;}
+            if first:HorizontalLayout{y:5px;height:26px;spacing:9px;alignment:start;
+                Pic{source:@image-url("../../assets/icons/ai.svg");tint:Theme.ai;}
+                Label{text:"Tero AI";font-size:14px;font-weight:630;}
+            }
+            box:=Rectangle{
+                visible:m.meta!="tool";
+                x:parent.user?parent.width - self.width:0px;y:parent.gap;
+                width:parent.user?min(parent.width*0.88,measure.preferred-width + 28px):parent.width;
+                height:body.preferred-height + (m.mark?52px:parent.user?20px:0px);
+                background:parent.user?Theme.hover:m.mark?Theme.panel:transparent;
+                border-radius:Theme.card-radius;border-color:Theme.edge;border-width:m.mark?1px:0px;
+                measure:=Text{visible:false;text:m.meta=="user"?m.detail:"";font-size:14px;}
+                if m.mark:Action{icon:@image-url("../../assets/icons/copy.svg");op:"hub-copy";arg:m.detail;
+                    tip:Theme.t("Копировать","Copy");x:parent.width - 41px;y:2px;width:34px;}
+                if m.mark:Pic{x:13px;y:11px;source:@image-url("../../assets/icons/terminal.svg");tint:Theme.logs;width:16px;height:16px;}
+                body:=TextInput{
+                    x:m.meta=="user"||m.mark?13px:0px;y:m.mark?37px:m.meta=="user"?10px:0px;
+                    width:parent.width - 2*self.x;height:self.preferred-height;
+                    text:m.meta=="tool"?"":m.detail;read-only:true;single-line:false;wrap:word-wrap;
+                    color:Theme.ink;font-family:m.mark?"Cascadia Mono":Theme.typeface;
+                    font-size:m.mark?13px:14px;font-weight:m.chosen?620:400;
+                }
+            }
+        }
+        if Platform.answering&&!Platform.editing-prompt&&!Platform.busy&&Platform.review=="":VerticalLayout{
+            spacing:5px;padding-top:4px;
+            if !Platform.web&&Platform.attachment=="":VerticalLayout{
+                spacing:5px;
+                for option[n] in Platform.answers:AnswerChoice{option:option;number:n + 1;}
+            }
+            HorizontalLayout{height:32px;spacing:4px;
+                Label{text:Theme.t("Ожидает ответа","Waiting for your reply");font-size:12px;color:Theme.ai;}
+                Action{width:102px;height:32px;title:Theme.t("Завершить","End task");op:"hub-end-question";icon:@image-url("../../assets/icons/close.svg");}
+            }
+        }
+        if Platform.busy:Label{height:25px;text:Platform.activity!=""?Platform.activity+"…":Theme.t("Tero AI отвечает…","Tero AI is responding…");color:Theme.ai;font-size:13px;}
+    }
+}
+
+component Composer inherits Group {
+    private property<bool> granted:Platform.mode!="Chat";
+    private property<bool> editing:Platform.editing-prompt;
+    changed editing=>{if self.editing{input.focus();}}
+    private property<bool> ready:Platform.prompt!=""&&!root.reviewing;
+    height:root.reviewing?0px:viewport.height + 70px;visible:!root.reviewing;
+    border-color:input.has-focus?#484848:#303030;
+    border-radius:18px;
+    animate border-color{duration:Theme.speed;}
+    if Platform.prompt=="":Label{x:16px;y:14px;width:parent.width - 30px;height:22px;text:Platform.web?Theme.t("Что найти в интернете?","Search the web"):Platform.answering&&!root.editing?Theme.t("Введите свой ответ","Type your answer"):Theme.t("Спросите Tero AI","Ask Tero AI");color:Theme.muted;}
+    viewport:=ScrollView{
+      x:16px;y:14px;width:parent.width - 24px;height:clamp(input.preferred-height,30px,80px);
+      content-width:self.visible-width;
+      input:=TextInput{
+        x:0px;y:0px;width:parent.visible-width;height:max(30px,self.preferred-height);
+        vertical-alignment:top;single-line:false;wrap:word-wrap;
+        text<=>Platform.prompt;color:Theme.ink;font-size:14px;
+        accessible-label:Theme.t("Сообщение","Message");
+        edited=>{if Platform.sub=="access"{Bus.act("hub-dismiss","");}}
+        cursor-position-changed(pos)=>{
+            if pos.y + parent.content-y < 0px{parent.content-y=min(0px, -pos.y);}
+            if pos.y + parent.content-y > parent.visible-height - 21px{parent.content-y=min(0px,parent.visible-height - pos.y - 21px);}
+        }
+        key-pressed(e)=>{
+            if e.text==Key.Escape&&root.editing&&Platform.sub==""{Bus.act("hub-cancel-message","");return accept;}
+            if e.text==Key.Return&&!e.modifiers.shift{
+                if Platform.sub!="" {Bus.act("hub-dismiss","");}
+                else if root.ready&&!Platform.busy {Bus.act("hub-send","");}
+                return accept;
+            }
+        return reject;}
+      }
+    }
+    out property<length> trigger-x:bar.x + (Platform.sub=="servers"?server.x:Platform.sub=="attach"?attach.x:Platform.sub=="access"||Platform.sub=="grant"?access.x:provider.x);
+    out property<length> trigger-y:bar.y;
+    out property<length> trigger-width:Platform.sub=="access"?access.width:provider.width;
+    in property<bool> reviewing;
+    callback preview-access();
+    public function focus-input(){input.focus();}
+    Timer{
+        interval:250ms;
+        running:access.over&&Platform.sub==""&&!root.reviewing&&!Platform.busy;
+        triggered=>{root.preview-access();}
+    }
+    // Reserve the send target first. Only the space between the two groups can grow.
+    bar:=Rectangle{x:8px;y:parent.height - 44px;width:parent.width - 16px;height:34px;
+        attach:=Action{visible:!root.editing;x:0px;icon:@image-url("../../assets/icons/attach.svg");width:32px;size:17px;tip:Theme.t("Прикрепить контекст","Attach context");op:root.granted?"hub-attach":"hub-access";active:Platform.sub=="attach";}
+        server:=Action{visible:!root.editing;x:attach.x + attach.width + 3px;icon:@image-url("../../assets/icons/server.svg");width:root.width<548px?32px:min(146px,root.width*0.22);
+            tip:Platform.target==""?Theme.t("Сервер","Server"):Platform.target;title:self.width<40px?"":self.tip;op:"hub-servers";accent:Theme.logs;active:Platform.sub=="servers";}
+        access:=Action{visible:!root.editing;
+            x:server.x + server.width + 3px;
+            icon:Platform.mode=="Chat"?@image-url("../../assets/icons/chat.svg"):Platform.mode=="Read Only"?@image-url("../../assets/icons/eye.svg"):Platform.mode=="Ask"?@image-url("../../assets/icons/key.svg"):@image-url("../../assets/icons/terminal.svg");
+            tip:Platform.mode=="Chat"?Theme.t("Только чат","Chat only"):Platform.mode=="Read Only"?Theme.t("Чтение","Read only"):Platform.mode=="Ask"?Theme.t("Запрос","Ask"):Theme.t("Все права","Full access");
+            private property<bool> compact:bar.width<(root.granted?422px:396px);
+            title:self.width<66px?"":self.compact&&Platform.mode=="Chat"?Theme.t("Чат","Chat"):self.tip;
+            width:bar.width<326px&&root.granted?32px:self.compact?(Platform.mode=="Chat"?76px:Platform.mode=="Ask"?95px:112px):Platform.mode=="Ask"?112px:Platform.mode=="Full Access"?134px:139px;
+            reserve:self.compact?0px:14px;active:Platform.sub=="access"||Platform.sub=="grant";left:!self.compact;
+            accent:Platform.mode=="Full Access"?Theme.amber:Platform.mode=="Read Only"?Theme.logs:Platform.mode=="Ask"?Theme.folder:Theme.ai;op:"hub-access";
+            if !access.compact:Pic{x:parent.width - 19px;width:13px;height:13px;source:@image-url("../../assets/icons/down.svg");transform-rotation:access.active?180deg:0deg;}
+        }
+        revoke:=Action{x:access.x + access.width + 3px;visible:root.granted&&!root.editing;icon:@image-url("../../assets/icons/state-deny.svg");danger:true;tip:Theme.t("Отозвать доступ","Revoke access");width:30px;op:"hub-mode";arg:"Chat";}
+        web:=Action{visible:!root.editing;x:revoke.x + (root.granted?revoke.width + 3px:0px);width:30px;icon:@image-url("../../assets/icons/globe.svg");
+            accent:Platform.web?Theme.logs:Theme.hint;active:Platform.web;op:"hub-web";
+            tip:Platform.web?Theme.t("Выключить поиск","Turn off search"):Theme.t("Поиск в интернете","Search the web");}
+        provider:=Action{visible:!root.editing;
+            title:self.width<124px?"":Platform.ai-model==""?Platform.provider:Platform.ai-model;
+            tip:Platform.provider+" · "+Platform.ai-model;
+            left:self.title!="";op:"hub-change-provider";
+            accent:Platform.model-color(Platform.provider);icon:Platform.model-icon(Platform.provider);
+            private property<length> room:send.x - web.x - web.width - 6px;
+            width:room<124px?32px:min(204px,room);
+            x:send.x - self.width - 3px;reserve:18px;
+            active:Platform.sub=="models"||Platform.sub=="presets"||Platform.sub=="providers"||Platform.sub=="settings";
+            if provider.title!="":Pic{x:parent.width - 20px;width:13px;height:13px;source:@image-url("../../assets/icons/down.svg");transform-rotation:provider.active?180deg:0deg;}
+        }
+        if root.editing:HorizontalLayout{x:6px;width:parent.width - 47px;height:34px;spacing:6px;
+            Pic{source:@image-url("../../assets/icons/edit.svg");tint:Theme.ai;}
+            Label{text:Theme.t("Новый чат без SSH","New chat without SSH");font-size:13px;color:Theme.hint;}
+            Action{width:32px;op:"hub-cancel-message";icon:@image-url("../../assets/icons/close.svg");tip:Theme.t("Отменить правку","Cancel edit");}
+        }
+        send:=Btn{x:parent.width - self.width;width:34px;height:34px;light:true;icon:Platform.busy?@image-url("../../assets/icons/stop.svg"):@image-url("../../assets/icons/up.svg");
+            opacity:root.ready||Platform.busy?1:0.48;
+            tip:Platform.busy?Theme.t("Стоп","Stop"):Theme.t("Отправить","Send");
+            clicked=>{if root.ready||Platform.busy{Bus.act(Platform.busy?"hub-stop":"hub-send","");}}
+        }
+    }
+}
+
+component Review inherits Group {
+    private property<string> kind:Platform.review-kind;
+    private property<bool> search:kind=="search";
+    private property<bool> code:kind=="exec"||kind=="apply"||kind=="edit";
+    private property<string> title:search?(Platform.server-fault?Theme.t("Искать здесь?","Search here?"):Theme.t("Поиск","Web search"))
+        :kind=="license"?Theme.t("Лицензия","License")
+        :kind=="open"?Theme.t("Подключение","Connect")
+        :kind=="metrics"?Theme.t("Метрики","Metrics")
+        :kind=="logs"?Theme.t("Журналы","Logs")
+        :kind=="edit"?Theme.t("Чтение файла","Read file")
+        :kind=="apply"?Theme.t("Запись файла","Write file")
+        :Theme.t("Команда","Command");
+    in property<length> max-card-height;
+    height:clamp(measure.preferred-height + 111px,134px,root.max-card-height);
+    measure:=Text{visible:false;width:max(1px,parent.width - 39px);text:Platform.review;wrap:word-wrap;
+        font-family:root.code?"Cascadia Mono":Theme.typeface;font-size:13px;}
+    border-color:#373737;
+    VerticalLayout{padding:12px;spacing:9px;
+        HorizontalLayout{height:21px;spacing:8px;
+            ToolIcon{kind:root.kind;}
+            Label{text:root.title;font-size:13px;font-weight:600;horizontal-stretch:0;}
+            Label{text:root.search?(Platform.server-fault?"Server Fault":"DuckDuckGo"):Platform.target;color:Theme.hint;font-size:12px;horizontal-alignment:right;}
+        }
+        Rectangle{background:Theme.field;border-radius:8px;min-height:32px;
+            ScrollView{x:9px;y:6px;width:parent.width - 15px;height:parent.height - 12px;
+                content-width:self.visible-width;content-height:message.preferred-height;
+                message:=TextInput{x:0px;y:0px;width:parent.visible-width;height:self.preferred-height;
+                    read-only:true;single-line:false;wrap:word-wrap;text:Platform.review;
+                    font-family:root.code?"Cascadia Mono":Theme.typeface;color:Theme.ink;font-size:13px;
+                }
+            }
+        }
+        HorizontalLayout{height:34px;spacing:6px;
+            Action{title:Theme.t("Отклонить","Deny");op:"hub-deny";}
+            Action{width:min(174px,root.width*0.56);title:root.kind=="license"?Theme.t("Принять EULA","Accept EULA"):root.search?Theme.t("Найти","Search"):root.kind=="apply"?Theme.t("Сохранить","Save"):Theme.t("Разрешить один раз","Allow once");op:"hub-allow";light:true;}
+        }
+    }
+}
+
+export component Chat inherits Rectangle {
+    in property<bool> dock;
+    in property<bool> can-dock;
+    private property<length> history:!dock&&root.width>=820px?clamp(root.width*0.225,198px,264px):0px;
+    private property<bool> preview;
+    private property<string> menu:Platform.sub;
+    private property<bool> history-menu:menu=="history"||menu=="delete";
+    private property<bool> reviewing:Platform.review!=""&&menu!="grant";
+    changed menu=>{
+        if self.menu==""&&!self.preview&&!self.reviewing{composer.focus-input();}
+        if self.menu!="access"{self.preview=false;}
+        if self.menu!=""&&self.menu!="access"{popup-keys.focus();}
+    }
+    if root.history>0px:ConversationList{x:0px;width:root.history;}
+    main:=Rectangle{x:root.history;width:parent.width - self.x;clip:true;
+        private property<bool> compact:self.width<580px;
+        header:=HorizontalLayout{x:12px;y:10px;height:36px;width:parent.width - 24px;spacing:4px;
+            history-button:=Action{
+                width:min(parent.width - 152px,275px);title:Platform.chat-name;
+                icon:@image-url("../../assets/icons/chat.svg");accent:Theme.ai;
+                tip:Theme.t("Диалоги","Chats");op:"hub-history";left:true;reserve:21px;active:root.history-menu;
+                Pic{x:parent.width - 23px;width:14px;height:14px;source:@image-url("../../assets/icons/down.svg");}
+            }
+            Rectangle{}
+            if root.history==0px:Action{width:32px;icon:@image-url("../../assets/icons/plus.svg");tip:Theme.t("Новый чат","New chat");op:"hub-new";}
+            if root.history==0px:Action{width:32px;icon:@image-url("../../assets/icons/settings.svg");tip:Theme.t("Настройки AI","AI settings");op:"hub-settings";}
+            if root.can-dock:Action{icon:root.dock?@image-url("../../assets/icons/max.svg"):@image-url("../../assets/icons/side.svg");op:"hub-wide";width:32px;tip:root.dock?Theme.t("Открыть во вкладке","Open in tab"):Theme.t("Рядом с терминалом","Dock to terminal");}
+            if root.dock:Action{icon:@image-url("../../assets/icons/close.svg");op:"hub-close";arg:"hub-ai";width:32px;tip:Theme.t("Закрыть чат","Close chat");}
+        }
+        Rectangle{y:56px;height:1px;background:Theme.edge;}
+        content:=Rectangle{y:57px;height:parent.height - 57px;width:min(parent.width,824px);clip:true;
+            stack:=VerticalLayout{padding-left:main.compact?14px:26px;padding-right:main.compact?14px:26px;padding-bottom:10px;spacing:7px;
+                if Platform.messages.length==0&&!root.reviewing:Rectangle{
+                    clip:true;
+                    VerticalLayout{alignment:center;spacing:7px;
+                        if content.height>276px:Artwork{min-height:0px;preferred-height:90px;max-height:110px;scene:"ai";}
+                        Label{height:35px;text:Theme.t("Чем помочь?","How can I help?");font-size:main.compact?22px:27px;font-weight:620;horizontal-alignment:center;}
+                        if content.height>360px:Label{height:24px;text:Theme.t("Задайте вопрос или выберите сервер.","Ask a question or select a server.");font-size:13px;color:Theme.muted;horizontal-alignment:center;}
+                        if content.height>440px&&content.width>=356px:HorizontalLayout{alignment:center;height:38px;spacing:8px;
+                            Action{width:157px;soft:true;accent:Theme.logs;icon:@image-url("../../assets/icons/terminal.svg");title:Theme.t("Объяснить SSH","Explain SSH");op:"hub-question";arg:Theme.t("Как проверить, почему SSH не подключается?","How do I troubleshoot an SSH connection?");}
+                            Action{width:158px;soft:true;accent:Theme.folder;icon:@image-url("../../assets/icons/command.svg");title:Theme.t("Подобрать команду","Find a command");op:"hub-question";arg:Theme.t("Какой командой можно ","Which command can I use to ");}
+                        }
+                    }
+                }
+                if Platform.messages.length>0||root.reviewing:Conversation{min-height:0px;}
+                if root.reviewing:Review{max-card-height:clamp(content.height*0.51,146px,Platform.review-kind=="apply"?310px:214px);}
+                if Platform.undo&&!root.reviewing&&!Platform.busy:Action{icon:@image-url("../../assets/icons/reload.svg");title:Theme.t("Вернуть прошлую версию","Restore previous version");op:"hub-undo";}
+                if Platform.attachment!=""&&!Platform.editing-prompt:HorizontalLayout{height:30px;spacing:7px;
+                    Pic{source:@image-url("../../assets/icons/attach.svg");tint:Theme.folder;}
+                    Caption{text:Platform.attachment;}
+                    Action{icon:@image-url("../../assets/icons/close.svg");op:"hub-clear-context";width:32px;tip:Theme.t("Убрать","Remove");}
+                }
+                composer:=Composer{
+                    reviewing:root.reviewing;
+                    preview-access=>{root.preview=true;Bus.act("hub-access","");}
+                }
+                HorizontalLayout{height:17px;spacing:6px;
+                    Pic{source:@image-url("../../assets/icons/globe.svg");width:13px;height:13px;tint:Theme.muted;}
+                    Label{text:Platform.url;color:Theme.muted;font-size:11px;}
+                    if Platform.target!=""&&Platform.mode!="Chat"&&!Platform.editing-prompt:Label{text:Platform.target;color:Theme.logs;horizontal-alignment:right;font-size:11px;}
+                }
+            }
+        }
+    }
+    popup-keys:=FocusScope{
+        enabled:root.menu!="";
+        key-pressed(e)=>{
+            if e.text==Key.Escape{Bus.act("hub-back","");return accept;}
+            return reject;
+        }
+    }
+    if root.menu!="":ChatMenu{
+        preview<=>root.preview;
+        anchor-x:main.x + (root.history-menu?header.x + history-button.x:content.x + composer.x + composer.trigger-x);
+        anchor-y:root.history-menu?header.y:content.y + composer.y + composer.trigger-y;
+        composer-y:content.y + composer.y;
+        trigger-width:composer.trigger-width;
+    }
+}

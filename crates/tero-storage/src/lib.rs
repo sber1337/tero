@@ -50,11 +50,35 @@ fn dpapi(input: &[u8], encrypt: bool) -> Result<Zeroizing<Vec<u8>>> {
     }
 }
 pub struct Store(Connection);
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct VaultOwner {
+    pub url: String,
+    pub key: String,
+    pub ready: bool,
+}
 impl Store {
     pub fn open(path: &Path) -> Result<Self> {
         let db = Connection::open(path)?;
         db.execute_batch("PRAGMA secure_delete=ON;PRAGMA cache_size=-512; CREATE TABLE IF NOT EXISTS vault(id INTEGER PRIMARY KEY, payload BLOB NOT NULL);")?;
+        db.execute_batch("CREATE TABLE IF NOT EXISTS vault_owners(id TEXT UNIQUE NOT NULL, payload BLOB NOT NULL);")?;
         Ok(Self(db))
+    }
+    // Kept outside the catalog so an import, reset or sync cannot overwrite admin credentials.
+    pub fn vault_owner(&self, id: Option<&str>) -> Result<Option<VaultOwner>> {
+        let value:Option<Vec<u8>> = self.0.query_row(
+            "SELECT payload FROM vault_owners WHERE ?1 IS NULL OR id=?1 ORDER BY rowid DESC LIMIT 1",
+            [id], |r|r.get(0)).optional()?;
+        value
+            .map(|v| Ok(serde_json::from_slice(&dpapi(&v, false)?)?))
+            .transpose()
+    }
+    pub fn save_vault_owner(&self, id: &str, owner: &VaultOwner) -> Result<()> {
+        let raw = Zeroizing::new(serde_json::to_vec(owner)?);
+        self.0.execute(
+            "INSERT OR REPLACE INTO vault_owners(id,payload) VALUES(?1,?2)",
+            rusqlite::params![id, dpapi(&raw, true)?.as_slice()],
+        )?;
+        Ok(())
     }
     pub fn load(&self) -> Result<Option<Catalog>> {
         let v: Option<Vec<u8>> = self
@@ -109,6 +133,37 @@ pub fn import(b: &[u8], p: &str) -> Result<Catalog> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn existing_catalog_opens_offline_and_stays_separate_from_vault_owner() -> Result<()> {
+        let name = format!("file:legacy-{}?mode=memory&cache=shared", OsRng.next_u64());
+        let old = Connection::open(&name)?;
+        old.execute_batch("CREATE TABLE vault(id INTEGER PRIMARY KEY, payload BLOB NOT NULL)")?;
+        let record = br#"{"hosts":[{"id":"local","addr":"127.0.0.1","port":22,"user":"test","group":"Lab"}],"groups":["Lab"]}"#;
+        old.execute(
+            "INSERT INTO vault VALUES(1,?1)",
+            [dpapi(record, true)?.as_slice()],
+        )?;
+        let db = Store::open(Path::new(&name))?;
+        let mut catalog = db.load()?.unwrap();
+        assert_eq!(catalog.hosts[0].group, "Lab");
+        assert!(catalog.local_platform.is_null());
+        assert!(db.vault_owner(None)?.is_none());
+        let owner = VaultOwner {
+            url: "http://127.0.0.1".into(),
+            key: String::new(),
+            ready: true,
+        };
+        db.save_vault_owner("test", &owner)?;
+        catalog.hosts[0].name = "Edited offline".into();
+        db.save(&catalog)?;
+        drop(db);
+        let reopened = Store::open(Path::new(&name))?;
+        assert_eq!(reopened.load()?.unwrap().hosts[0].name, "Edited offline");
+        assert!(reopened.vault_owner(Some("test"))?.unwrap().ready);
+        assert!(reopened.vault_owner(Some("other"))?.is_none());
+        Ok(())
+    }
+
     #[test]
     fn vault() {
         let db = Store::open(Path::new(":memory:")).unwrap();

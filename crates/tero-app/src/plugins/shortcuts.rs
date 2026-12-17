@@ -8,6 +8,18 @@ struct Chord {
     key: char,
 }
 
+impl Chord {
+    fn windows_action(self, selected: bool) -> Option<&'static str> {
+        match (self.modifiers, self.key) {
+            (1, 'C') if selected => Some("copy-selection"),
+            (1, 'V') => Some("paste"),
+            (1, 'A') => Some("select-all"),
+            (1, 'F') => Some("find"),
+            _ => None,
+        }
+    }
+}
+
 impl TryFrom<String> for Chord {
     type Error = &'static str;
     fn try_from(value: String) -> std::result::Result<Self, Self::Error> {
@@ -250,6 +262,11 @@ impl State {
             .iter()
             .find(|t| t.id == id)
             .context("Session closed")?;
+        if self.c.prefs.windows_keyboard
+            && let Some(action) = chord.windows_action(tab.screen.has_selection())
+        {
+            return self.act(ui, action, id);
+        }
         for plugin in self.c.plugin_layers.iter().rev() {
             let Some(p) = self.extensions.get(plugin) else {
                 continue;
@@ -388,12 +405,7 @@ impl State {
 
     fn execute_shortcut(&mut self, ui: &App, id: &str, rule: Shortcut) -> Result<()> {
         match rule.steps[0] {
-            Step::Copy => {
-                self.act(ui, "copy", id)?;
-                let t = self.tab(id)?;
-                t.screen.clear_selection();
-                t.dirty = true;
-            }
+            Step::Copy => self.act(ui, "copy-selection", id)?,
             Step::Paste => self.act(ui, "paste", id)?,
             Step::Find => self.act(ui, "find", id)?,
             step @ (Step::PageUp | Step::PageDown | Step::ScrollTop | Step::ScrollBottom) => {
@@ -438,6 +450,148 @@ mod tests {
         let (input, rx) = mpsc::channel(16);
         app.tab(&id)?.tx = input;
         Ok((ui, app, id, rx))
+    }
+
+    #[test]
+    fn windows_bindings_follow_physical_keys() {
+        for (keys, action) in [
+            ("cCсС", "copy-selection"),
+            ("vVмМ", "paste"),
+            ("aAфФ", "select-all"),
+            ("fFаА", "find"),
+        ] {
+            for ch in keys.chars() {
+                let chord = Chord {
+                    modifiers: 1,
+                    key: physical_key(ch),
+                };
+                assert_eq!(chord.windows_action(true), Some(action));
+                assert_eq!(
+                    chord.windows_action(false),
+                    (chord.key != 'C').then_some(action)
+                );
+                for modifiers in [0, 3, 5] {
+                    assert_eq!(Chord { modifiers, ..chord }.windows_action(true), None);
+                }
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn terminal_input_preferences_are_independent() -> Result<()> {
+        let (ui, mut app, id, mut rx) = setup()?;
+        ui.window().set_size(slint::LogicalSize::new(900., 650.));
+        app.reset_preferences(&ui);
+        let draft = ui.global::<Draft>();
+        assert!(!draft.get_windows_keyboard() && !draft.get_quick_actions());
+        draft.set_windows_keyboard(true);
+        app.terminal_input(&ui, &id, 1, "v")?;
+        assert!(matches!(rx.try_recv(),Ok(Input::Data(bytes)) if bytes == [22]));
+        app.act(&ui, "save-prefs", "")?;
+        let prefs = app.db.as_ref().unwrap().load()?.unwrap().prefs;
+        assert!(prefs.windows_keyboard && !prefs.quick_actions);
+        app.paint(&ui);
+        while let Ok(event) = rx.try_recv() {
+            assert!(matches!(event, Input::Size(..)));
+        }
+        for key in ["c", "с"] {
+            app.terminal_input(&ui, &id, 1, key)?;
+            assert!(matches!(rx.try_recv(),Ok(Input::Data(bytes)) if bytes == [3]));
+        }
+        app.tab(&id)?.screen.feed(b"hello");
+        app.terminal_input(&ui, &id, 1, "ф")?;
+        assert_eq!(app.tab(&id)?.screen.selected().trim_end(), "hello");
+        app.terminal_input(&ui, &id, 1, "f")?;
+        assert_eq!(app.dialog.kind, "find");
+        app.act(&ui, "cancel", "")?;
+        assert!(rx.try_recv().is_err());
+        draft.set_windows_keyboard(false);
+        draft.set_quick_actions(true);
+        app.act(&ui, "save-prefs", "")?;
+        let prefs = app.db.as_ref().unwrap().load()?.unwrap().prefs;
+        assert!(!prefs.windows_keyboard && prefs.quick_actions);
+        draft.set_quick_actions(false);
+        app.act(&ui, "reset-prefs", "")?;
+        assert!(draft.get_quick_actions());
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn quick_menu_buttons_stay_inside_the_terminal_at_the_bottom_edge() -> Result<()> {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let (ui, mut app, id, _rx) = setup()?;
+        ui.window().set_size(slint::LogicalSize::new(900., 650.));
+        app.c.prefs.quick_actions = true;
+        app.paint(&ui);
+        let actions = Rc::new(RefCell::new(Vec::new()));
+        let seen = actions.clone();
+        let weak = ui.as_weak();
+        ui.global::<Bus>().on_act(move |op, target| {
+            seen.borrow_mut().push((op.to_string(), target.to_string()));
+            if matches!(op.as_str(), "focus" | "terminal-menu") {
+                app.act(&weak.unwrap(), &op, &target).unwrap();
+            }
+        });
+        let click = |button, x, y| {
+            let position = slint::LogicalPosition::new(x, y);
+            ui.window()
+                .dispatch_event(WindowEvent::PointerPressed { position, button });
+            ui.window()
+                .dispatch_event(WindowEvent::PointerReleased { position, button });
+        };
+        click(PointerEventButton::Right, 875., 595.);
+        assert_eq!(ui.global::<Bus>().get_quick_pane(), id.as_str());
+        assert!(!actions.borrow().iter().any(|(op, _)| op == "paste"));
+        click(PointerEventButton::Left, 760., 575. - ui.get_cell_h());
+        assert_eq!(actions.borrow().last(), Some(&("paste".to_owned(), id)));
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn quick_actions_only_open_for_local_selections_or_right_click() -> Result<()> {
+        use slint::platform::{Key, WindowEvent};
+        let (ui, mut app, id, mut rx) = setup()?;
+        ui.window().set_size(slint::LogicalSize::new(900., 650.));
+        ui.invoke_take_focus();
+        app.paint(&ui);
+        while let Ok(event) = rx.try_recv() {
+            assert!(matches!(event, Input::Size(..)));
+        }
+        let bus = ui.global::<Bus>();
+        app.tab(&id)?.screen.feed(b"hello");
+        app.terminal_mouse(&ui, &id, 0, 0, 0);
+        app.terminal_mouse(&ui, &id, 2, 4, 0);
+        assert!(bus.get_quick_pane().is_empty());
+        app.c.prefs.quick_actions = true;
+        app.terminal_mouse(&ui, &id, 0, 0, 0);
+        app.terminal_mouse(&ui, &id, 2, 0, 0);
+        assert!(bus.get_quick_pane().is_empty());
+        app.act(&ui, "terminal-menu", &id)?;
+        assert_eq!(bus.get_quick_pane(), id.as_str());
+        assert!(!bus.get_quick_copy());
+        app.act(&ui, "focus", &id)?;
+        app.terminal_mouse(&ui, &id, 0, 4, 0);
+        app.terminal_mouse(&ui, &id, 1, 0, 0);
+        assert!(bus.get_quick_pane().is_empty());
+        app.terminal_mouse(&ui, &id, 2, 0, 0);
+        assert_eq!(bus.get_quick_pane(), id.as_str());
+        assert!(bus.get_quick_copy());
+        assert_eq!(app.tab(&id)?.screen.selected(), "hello");
+        let leaked = Rc::new(std::cell::Cell::new(false));
+        let flag = leaked.clone();
+        bus.on_input(move |_, _, _| flag.set(true));
+        ui.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Escape.into(),
+        });
+        assert!(bus.get_quick_pane().is_empty());
+        assert!(!leaked.get());
+        assert!(rx.try_recv().is_err());
+        app.tab(&id)?.screen.feed(b"\x1b[?1000h\x1b[?1006h");
+        app.terminal_mouse(&ui, &id, 0, 0, 0);
+        app.terminal_mouse(&ui, &id, 2, 4, 0);
+        assert!(bus.get_quick_pane().is_empty());
+        assert!(matches!(rx.try_recv(), Ok(Input::Data(bytes)) if bytes.starts_with(b"\x1b[<")));
+        Ok(())
     }
 
     #[test]

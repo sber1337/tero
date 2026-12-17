@@ -93,6 +93,7 @@ export component CatalogView inherits Rectangle{
  in property<bool> inspect;
  private property<bool> grouped:category=="fav"||category.starts-with("g:");
  private property<length> content-width:root.width;
+ clip:true;
  private property<length> margin:content-width<660px?14px:22px;
  private property<length> overview-width:inspect&&overview.id!=""&&content-width>=530px?clamp(root.width * 0.285,244px,398px):0px;
  background:Theme.canvas;

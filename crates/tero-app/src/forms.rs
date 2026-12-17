@@ -869,11 +869,11 @@ impl State {
                     && let Ok(ip) = h.addr.parse()
                 {
                     let reader = maxminddb::Reader::open_readfile(&self.c.prefs.geo)?;
-                    if let Ok(result) = reader.lookup(ip)
-                        && let Some(code) =
-                            result.decode_path::<&str>(&maxminddb::path!["country", "iso_code"])?
+                    if let Ok(Some(country)) = reader
+                        .lookup(ip)
+                        .and_then(|entry| entry.decode::<maxminddb::geoip2::Country>())
                     {
-                        h.country = code.into();
+                        h.country = country.country.iso_code.unwrap_or_default().into()
                     }
                 }
                 let mut c = self.c.clone();
@@ -980,6 +980,7 @@ impl State {
                     serde_json::from_str(&self.plans.remove("restore").context("Backup")?)?;
                 self.stop_mcp(ui);
                 self.c = restored;
+                self.hub = platform::Hub::load(&self.c);
                 self.extensions = plugins::registry(&self.c);
                 self.plugin_list(ui);
                 self.style = profile::Style::default();

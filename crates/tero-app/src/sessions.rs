@@ -537,6 +537,7 @@ impl State {
     }
     pub(super) fn handle(&mut self, ui: &App, e: Event) -> Result<()> {
         match e {
+            Event::Platform(update) => return self.hub_update(ui, *update),
             Event::Graphic(id, success) => self.graphic_state(ui, &id, success),
             Event::Picture(id, frame, ack) => {
                 if let Ok(t) = self.tab(&id)
@@ -627,6 +628,7 @@ impl State {
                 }
             }
             Event::Data(id, b) => {
+                self.hub.forward(&id, &b);
                 if let Ok(tab) = self.tab(&id) {
                     let r = tab.screen.feed(&b);
                     if !r.is_empty() {
@@ -909,6 +911,7 @@ impl State {
         Ok(())
     }
     pub(super) fn tick(&mut self, ui: &App) {
+        self.hub_tick(ui);
         if self.last != now() {
             self.last = now();
             let p = &self.c.prefs;
@@ -935,8 +938,26 @@ impl State {
         }
         self.paint(ui);
     }
+    pub(super) fn terminal_mouse(&mut self, ui: &App, id: &str, kind: i32, x: i32, y: i32) {
+        let bus = ui.global::<Bus>();
+        let quick = self.c.prefs.quick_actions && kind == 2 && ui.get_focused() == id;
+        if let Ok(t) = self.tab(id) {
+            let seq = t.screen.mouse(kind, x.max(0) as usize, y.max(0) as usize);
+            if !seq.is_empty() {
+                let _ = t.tx.try_send(Input::Data(seq.into_bytes()));
+            } else if quick && t.phase.code == 0 && t.graphic.is_none() && t.screen.has_selection()
+            {
+                bus.set_quick_copy(true);
+                bus.set_quick_pane(id.into());
+            }
+            t.dirty = true;
+            self.paint(ui);
+        }
+    }
+
     pub(super) fn paint(&mut self, ui: &App) {
-        if ui.get_prefs_active()
+        if ui.get_tool_full()
+            || ui.get_prefs_active()
             || ui.get_lua_active()
             || ui.get_mcp_active()
             || ui.get_browser()
@@ -1015,9 +1036,10 @@ impl State {
                 }
                 continue;
             }
+            let (w, h) = self.hub.remote_size(&t.id).unwrap_or((w as u32, h as u32));
             let resized = t.screen.resize(w as usize, h as usize);
             if resized || self.changes {
-                let _ = t.tx.try_send(Input::Size(w as u32, h as u32));
+                let _ = t.tx.try_send(Input::Size(w, h));
             }
             if !resized && !self.changes && !t.dirty && !rebuild {
                 if moved {
@@ -1069,15 +1091,16 @@ impl State {
             } else {
                 Some(model(spans.collect()))
             };
+            let online = t.link.is_some() || t.host.starts_with("gateway/") && t.phase.code == 0;
             let update = moved
                 || runs.is_some()
                 || tile.phase != t.phase
                 || tile.context != info.as_str()
-                || tile.online != t.link.is_some()
+                || tile.online != online
                 || self.changes;
             if update {
                 tile.phase = t.phase.clone();
-                tile.online = t.link.is_some();
+                tile.online = online;
                 tile.context = info.into();
                 if let Some(runs) = runs {
                     tile.runs = runs

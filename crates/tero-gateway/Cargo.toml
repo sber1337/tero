@@ -1,0 +1,13 @@
+[package]
+name="tero-gateway"
+version.workspace=true
+license.workspace=true
+edition.workspace=true
+[dependencies]
+anyhow.workspace=true
+serde.workspace=true
+serde_json.workspace=true
+tokio.workspace=true
+tero-ssh={path="../tero-ssh"}
+tero-core={path="../tero-core"}
+tero-protocol={path="../tero-protocol"}

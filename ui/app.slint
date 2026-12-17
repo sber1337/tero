@@ -1,4 +1,7 @@
+import {Platform,Hub} from "screens/platform.slint";
+export {Platform}
 import {Sidebar} from "components/sidebar.slint";
+import {Glass} from "components/glass.slint";
 import {Presentation,StatusIcon,Folder,Theme,Label,Btn,Pic,Item,Field,Run,Phase,Bus} from "foundations/base.slint";
 import {CatalogView} from "screens/catalog.slint";
 import {LayoutUi,LayoutBox,LayoutPreview,Studio,Tile,Divider} from "foundations/base.slint";
@@ -97,30 +100,40 @@ export component App inherits Window{
  in property<Phase> focus-phase;
  in property<string> focused;
  in property<int> session-count;
- out property<string> active-tab:mcp-active?"agents":lua-active?"lua":prefs-active?"resume-prefs":browser?"sftp":focused;
+ out property<string> active-tab:tool-full?Platform.current:mcp-active?"agents":lua-active?"lua":prefs-active?"resume-prefs":browser?"sftp":focused;
  in property<string> page;
  in property<bool> lua-active;
  in property<bool> prefs-active;
  in property<[Field]> tasks;
  in property<bool> mcp-open;
  in property<bool> mcp-active;
- private property<bool> session:tab!=""&&!prefs-active&&!browser&&!lua-active&&!mcp-active;
- private property<bool> catalog:!session&&!prefs-active&&!browser&&!lua-active&&!mcp-active;
+ private property<bool> base-session:tab!=""&&!prefs-active&&!browser&&!lua-active&&!mcp-active;
+ private property<bool> session:base-session&&!tool-full;
+ private property<bool> catalog:!session&&!prefs-active&&!browser&&!lua-active&&!mcp-active&&!tool-full;
  in property<string> mono;
  in property<int> pt:15;
  in property<int> spacing:4;
  in property<int> section;
  private property<bool> docked:dialog!=""&&presentation==Presentation.inspector;
  private property<bool> searching:purpose=="palette"||purpose=="sftp-hosts";
+ // Only one inspector can own the trailing column. Tabs always span the window.
+ private property<bool> inspecting:docked||picker!="";
  private property<length> panel-width:clamp(root.width * 0.30,340px,380px);
  private property<length> panel-top:root.top;
- private property<length> reserved:docked&&root.width - sidebar - panel-width>=460px?panel-width:0px;
+ // On narrow screens the SSH fingerprint needs the workspace until it is verified.
+ private property<bool> verifying:Platform.opening&&base-session&&root.focus-phase.code==5&&root.width<900px;
+ out property<bool> tool-full:Platform.page!=""&&!verifying&&(Platform.wide||!base-session||root.width<900px);
+ private property<length> chat-limit:min(840px,root.width - 520px);
+ out property<length> chat-width:Platform.page=="AI"&&!tool-full&&!inspecting&&!verifying?
+     (Platform.dock-size>0px?clamp(Platform.dock-size,340px,chat-limit):clamp(root.width*0.34,380px,470px)):0px;
+ private property<length> reserved:inspecting?panel-width:chat-width;
+ out property<length> work-width:max(1px,root.width - sidebar - reserved);
  out property<bool> sidebar-collapsed:sidebar-mode==SidebarMode.collapsed
      || (sidebar-mode==SidebarMode.adaptive && root.width<940px);
  public function toggle-sidebar(){
    root.sidebar-mode=root.sidebar-collapsed?SidebarMode.expanded:SidebarMode.collapsed;
  }
- out property<int> surface-w:floor((root.width - root.sidebar)/1px);
+ out property<int> surface-w:floor(work-width / 1px);
  out property<int> surface-h:floor((root.height - root.top)/1px);
  out property<float> cell-w:cw/1px;
  out property<float> cell-h:lh/1px;
@@ -128,13 +141,19 @@ export component App inherits Window{
  measure:=Text{visible:false;font-family:root.mono;font-size:root.pt*1px;text:"00000000000000000000000000000000";}
  private property<length> cw:max(3px,measure.preferred-width/32);
  private property<length> lh:max((pt + spacing)*1px,measure.preferred-height);
- private property<length> sidebar:session||browser?0px:sidebar-collapsed?60px:Theme.sidebar-width>0px?min(root.width * 0.39,Theme.sidebar-width):clamp(root.width * 0.163,210px,265px);
+ private property<length> sidebar:session||(browser&&!tool-full)?0px:sidebar-collapsed||(inspecting&&root.width - panel-width<700px)?60px:Theme.sidebar-width>0px?min(root.width * 0.39,Theme.sidebar-width):clamp(root.width * 0.163,210px,265px);
  private property<length> top:52px;
  public function take-focus(){ if(root.session&&!root.mcp-active&&root.dialog==""){terminal-keys.focus();}else{shortcuts.focus();} }
  changed query=>{Bus.act("search",query);}
  forward-focus:shortcuts;
  shortcuts:=FocusScope{
   key-pressed(e)=>{
+   if Platform.page!=""&&root.dialog==""&&root.picker==""{
+     if e.modifiers.control&&(e.text=="w"||e.text=="ц"){Bus.act("hub-close",Platform.current);return accept;}
+     if e.text==Key.Escape{Bus.act(Platform.sub!=""?"hub-back":"hub-hide","");return accept;}
+     if e.modifiers.control&&(e.text==Key.Tab||e.text==Key.Backtab){Bus.act("cycle",e.modifiers.shift||e.text==Key.Backtab?"prev":"next");return accept;}
+     if root.tool-full {return reject;}
+   }
    if e.text==Key.Escape&&root.dialog==""&&root.mcp-active&&Mcp.section=="docs"&&Mcp.document!=""{Mcp.document="";return accept;}
    if e.text==Key.Escape {Bus.act(root.browser&&!root.mcp-active&&root.dialog==""?"fs-exit":"cancel","");return accept;}
    if root.dialog==""&&e.modifiers.control&&e.modifiers.shift&&(e.text=="M"||e.text=="m"||e.text=="Ь"||e.text=="ь"){Bus.act("agents","");return accept;}
@@ -175,20 +194,25 @@ export component App inherits Window{
    if e.text==Key.Return && root.chosen!=""{Bus.act("connect",root.chosen);return accept;}
    return reject;
   }
- WorkspaceTabs{y:0px;height:root.top;tabs:root.tabs;active:root.active-tab;session:root.session;browser:root.browser;inspect:root.inspect;toggle-inspect=>{root.inspect=!root.inspect;}
+ WorkspaceTabs{y:0px;height:root.top;tabs:root.tabs;active:root.active-tab;session:root.session;browser:root.browser&&!root.tool-full;inspect:root.inspect;toggle-inspect=>{root.inspect=!root.inspect;}
   paired:root.session&&root.tiles.length==2?(root.tiles[0].id==root.focused?root.tiles[1].id:root.tiles[0].id):"";
-  lua:root.lua-active;mcp:root.mcp-active;prefs:root.prefs-active;rail:root.sidebar;collapse=>{root.toggle-sidebar();}}
+  lua:root.lua-active;mcp:root.mcp-active;prefs:root.prefs-active||root.tool-full;rail:root.sidebar;collapse=>{root.toggle-sidebar();}}
 
  Sidebar{visible:root.sidebar>0px;x:0px;y:root.top;height:root.height - root.top;width:max(60px,root.sidebar);
   nav:root.nav;pins:root.plugin-pins;dense:root.dense;sessions:root.session-count;
-  current:root.catalog?root.category:root.lua-active?"lua":root.mcp-active?"agents":root.prefs-active?(root.page=="keys"?"keys":"settings"):"";
+  current:root.tool-full?Platform.current:root.catalog?root.category:root.lua-active?"lua":root.mcp-active?"agents":root.prefs-active?(root.page=="keys"?"keys":"settings"):"";
  }
- if root.catalog:CatalogView{x:root.sidebar;y:root.top;height:root.height - root.top;width:parent.width - root.reserved - self.x;
-  flat:root.flat;folders:root.folders;host-index:root.host-index;hosts:root.hosts;nav:root.nav;caption:root.caption;category:root.category;dense:root.dense;masked:root.masked;inspect:root.inspect;overview:root.overview;sorted:root.sorted;only-live:root.only-live;}
+ if root.catalog:CatalogView{x:root.sidebar;y:root.top;height:root.height - root.top;width:root.work-width;
+  flat:root.flat;folders:root.folders;host-index:root.host-index;hosts:root.hosts;nav:root.nav;caption:root.caption;category:root.category;dense:root.dense;masked:root.masked;inspect:root.inspect&&!root.inspecting;overview:root.overview;sorted:root.sorted;only-live:root.only-live;}
 
  terminal-keys:=FocusScope{
-  enabled:root.session&&!root.mcp-active&&root.dialog=="";
+  enabled:root.session&&root.dialog==""&&root.picker=="";
+  changed has-focus=>{if !self.has-focus{Bus.quick-pane="";}}
   key-pressed(e)=>{
+   if Bus.quick-pane!=""{
+    Bus.quick-pane="";
+    if e.text==Key.Escape{return accept;}
+   }
    if e.modifiers.control&&(e.text==Key.Tab||e.text==Key.Backtab||e.text==","||(e.modifiers.shift&&(e.text=="W"||e.text=="w"))){return reject;}
    if e.modifiers.control&&e.modifiers.alt&&!e.modifiers.shift&&(e.text==Key.RightArrow||e.text==Key.LeftArrow||e.text==Key.UpArrow||e.text==Key.DownArrow){
      Bus.act("tile-size",e.text==Key.RightArrow?"right":e.text==Key.LeftArrow?"left":e.text==Key.UpArrow?"up":"down");return accept;
@@ -217,9 +241,9 @@ export component App inherits Window{
     if e.text==Key.Return&&(root.focus-phase.code==6||root.focus-phase.code==8){Bus.act("retry",root.focused);}
     return accept;
    }
-   if(e.modifiers.control&&e.modifiers.shift&&(e.text=="C"||e.text=="c")){Bus.act("copy",root.focused);return accept;}
-   if(e.modifiers.control&&e.modifiers.shift&&(e.text=="V"||e.text=="v")){Bus.act("paste",root.focused);return accept;}
-   if(e.modifiers.control&&e.modifiers.shift&&(e.text=="F"||e.text=="f")){Bus.act("find",root.focused);return accept;}
+   if(e.modifiers.control&&e.modifiers.shift&&(e.text=="C"||e.text=="c"||e.text=="с"||e.text=="С")){Bus.act("copy",root.focused);return accept;}
+   if(e.modifiers.control&&e.modifiers.shift&&(e.text=="V"||e.text=="v"||e.text=="м"||e.text=="М")){Bus.act("paste",root.focused);return accept;}
+   if(e.modifiers.control&&e.modifiers.shift&&(e.text=="F"||e.text=="f"||e.text=="а"||e.text=="А")){Bus.act("find",root.focused);return accept;}
    Bus.input(root.focused,(e.modifiers.control?1:0)+(e.modifiers.alt?2:0)+(e.modifiers.shift?4:0),e.text);
    return accept;
   }
@@ -243,7 +267,7 @@ export component App inherits Window{
       double-clicked=>{Bus.divide(i,0.5);}
     }
  }
- if root.browser:Rectangle{x:root.sidebar;width:parent.width - self.x;y:root.top;height:root.height - root.top;background:Theme.canvas;
+ if root.browser&&!root.tool-full:Rectangle{x:root.sidebar;width:root.work-width;y:root.top;height:root.height - root.top;background:Theme.canvas;clip:true;
   TouchArea{}
   Btn{x:14px;y:7px;width:34px;height:32px;icon:@image-url("../assets/icons/back.svg");tip:Theme.t("В терминал","Back to terminal");clicked=>{Bus.act("fs-exit","");}}
   Label{x:55px;y:7px;height:32px;text:"SFTP";font-size:16px;font-weight:600;}
@@ -253,21 +277,42 @@ export component App inherits Window{
   Files{query<=>root.remote-search;x:parent.width / 2 + 6px;y:48px;width:parent.width / 2 - 20px;height:parent.height - 62px;picked:root.remote-picked;entries:root.remote-files;path:root.remote-path;remote:true;crumbs:root.remote-crumbs;back:root.remote-back;next:root.remote-next;busy:root.remote-busy;}
  }
  Controls{x:root.width - (root.tabs.length>0||root.browser?132px:134px);y:6px;}
- if root.prefs-active:Preferences{
-    x:root.sidebar;width:parent.width - self.x;y:root.top;height:root.height - root.top;
-    page:root.page;tasks:root.tasks;reserved:self.width - root.reserved>=640px?root.reserved:0px;
+ if root.prefs-active&&!root.tool-full:Preferences{
+    x:root.sidebar;width:root.work-width;y:root.top;height:root.height - root.top;clip:true;
+    page:root.page;tasks:root.tasks;reserved:0px;
  }
  if LuaUi.resume:LuaEditor{
-    visible:root.lua-active;
-    editing:root.lua-active&&root.dialog=="";
-    x:root.sidebar;width:parent.width - self.x;y:root.top;height:root.height - root.top;
+    visible:root.lua-active&&!root.tool-full;
+    editing:root.lua-active&&!root.tool-full&&root.dialog=="";
+    x:root.sidebar;width:root.work-width;y:root.top;height:root.height - root.top;clip:true;
     live:LuaUi.connected;issue:LuaUi.error;
  }
  if root.mcp-open:McpScreen{
-    visible:root.mcp-active;
-    x:root.sidebar;width:parent.width - self.x;y:root.top;height:root.height - root.top;
+    visible:root.mcp-active&&!root.tool-full;
+    x:root.sidebar;width:root.work-width;y:root.top;height:root.height - root.top;clip:true;
  }
- if root.docked:TouchArea{x:0px;y:0px;width:root.width - 138px;height:root.panel-top;clicked=>{Bus.act("cancel","");}}
+ if root.inspecting:TouchArea{x:0px;y:0px;width:root.width - 138px;height:root.panel-top;clicked=>{Bus.act(root.picker!=""?"pick-close":"cancel","");}}
+ if root.tool-full||root.chat-width>0px:Hub{
+    dock:root.chat-width>0px;
+    can-dock:root.base-session&&root.width>=900px;
+    x:self.dock?root.width - root.chat-width:root.sidebar;
+    width:self.dock?root.chat-width:root.work-width;y:root.top;height:root.height - root.top;
+ }
+ if root.chat-width>0px:Rectangle{
+    x:root.width - root.chat-width - 4px;y:root.top;width:9px;height:root.height - root.top;
+    Rectangle{x:4px;width:1px;background:dock-drag.pressed?Theme.ai:dock-drag.has-hover?Theme.hint:Theme.edge;}
+    Rectangle{width:3px;height:38px;border-radius:1.5px;background:dock-drag.pressed?Theme.ai:dock-drag.has-hover?Theme.ink:#414141;
+        animate background{duration:Theme.feedback;}
+    }
+    dock-drag:=TouchArea{
+        mouse-cursor:col-resize;
+        moved=>{if self.pressed{
+            Platform.dock-size=clamp(root.chat-width + self.pressed-x - self.mouse-x,340px,root.chat-limit);
+        }}
+        pointer-event(e)=>{if e.button==PointerEventButton.left&&e.kind==PointerEventKind.up{Bus.act("hub-resized","");}}
+        double-clicked=>{Platform.dock-size=0px;Bus.act("hub-resized","");}
+    }
+ }
  if dialog!=""&&root.searching:Palette{heading:root.dialog;items:root.results;}
  if dialog!=""&&root.purpose=="style":StylePanel{font:root.mono;size:root.pt;live:root.session;issue:root.problem;}
  if dialog!=""&&root.selecting:Members{heading:root.dialog;items:root.results;chosen:root.members-count;creating:root.purpose=="group";issue:root.problem;}
@@ -278,19 +323,19 @@ export component App inherits Window{
  private property<bool> showing-tip;
  changed tooltip=>{showing-tip=false;delay.stop();if tooltip!=""{delay.start();}}
  delay:=Timer{interval:420ms;running:false;triggered=>{self.stop();shortcuts.showing-tip=true;}}
- if showing-tip&&tooltip!=""&&Studio.peek.id!="":Rectangle{
+ if showing-tip&&tooltip!=""&&Studio.peek.id!="":Glass{
    width:242px;height:61px;x:clamp(Studio.peek-x - self.width/2,8px,root.width - self.width - 8px);y:root.top - 1px;
-   background:#111;border-width:1px;border-color:#333;border-radius:11px;
+   border-radius:11px;
    StatusIcon{x:12px;y:12px;width:15px;height:15px;phase:Studio.peek.state;}
    Label{x:34px;y:8px;height:22px;width:131px;text:Studio.peek.title;font-weight:600;}
    Label{x:164px;y:8px;height:22px;width:66px;text:Studio.peek.ping;color:#aaa;font-size:12px;horizontal-alignment:right;}
    Label{x:13px;y:30px;width:216px;height:21px;text:Studio.peek.user+"@"+Studio.peek.subtitle;font-family:"Cascadia Mono";font-size:12px;color:#ccc;}
  }
- if showing-tip&&tooltip!=""&&Studio.peek.id=="":Rectangle{
+ if showing-tip&&tooltip!=""&&Studio.peek.id=="":Glass{
   width:min(270px,tip-label.preferred-width + 20px);height:29px;
   x:clamp(Theme.tip-x - self.width/2,8px,root.width - self.width - 8px);
   y:Theme.tip-y>44px?Theme.tip-y - 35px:Theme.tip-y + 42px;
-  border-radius:8px;border-color:#393939;border-width:1px;background:#1a1a1a;
+  border-radius:8px;
   tip-label:=Label{width:parent.width - 20px;text:shortcuts.tooltip;font-size:12px;horizontal-alignment:center;}
  }
  Edges{}

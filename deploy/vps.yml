@@ -1,0 +1,28 @@
+services:
+  https:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports: ["443:443"]
+    volumes:
+      - ./https.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/letsencrypt:ro
+    depends_on: [tero]
+    # Reload only after renewal. No service needs access to the Docker socket.
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        (last=$$(readlink /etc/letsencrypt/live/vault/fullchain.pem)
+        while sleep 300; do
+          next=$$(readlink /etc/letsencrypt/live/vault/fullchain.pem)
+          if [ "$$last" != "$$next" ] && nginx -s reload; then last=$$next; fi
+        done) &
+        exec nginx -g 'daemon off;'
+  renew:
+    image: certbot/certbot:v5.4.0
+    restart: unless-stopped
+    ports: ["80:80"]
+    volumes:
+      - ./certs:/etc/letsencrypt
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["while sleep 21600; do certbot renew --quiet --no-random-sleep-on-renew; done"]

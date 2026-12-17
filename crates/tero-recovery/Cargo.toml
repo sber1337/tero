@@ -1,0 +1,15 @@
+[package]
+name="tero-recovery"
+version.workspace=true
+license.workspace=true
+edition.workspace=true
+[dependencies]
+anyhow.workspace=true
+serde.workspace=true
+serde_json.workspace=true
+tokio.workspace=true
+tero-policy={path="../tero-policy"}
+tero-protocol={path="../tero-protocol"}
+serde_yaml="0.9"
+hmac="0.12"
+sha2="0.10"

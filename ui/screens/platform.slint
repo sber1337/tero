@@ -1,0 +1,23 @@
+import {Theme,Label} from "../foundations/base.slint";
+import {Platform} from "../components/platform.slint";
+import {Chat} from "chat.slint";
+import {Vault} from "vault.slint";
+import {Logs} from "logs.slint";
+export {Platform}
+
+export component Hub inherits Rectangle {
+    in property<bool> dock;
+    in property<bool> can-dock;
+    background:Theme.canvas;clip:true;
+    TouchArea{}
+    if dock:Rectangle{x:0px;width:1px;background:Theme.edge;}
+    VerticalLayout{padding-left:root.dock?1px:0px;
+        if Platform.page=="AI":Chat{dock:root.dock;can-dock:root.can-dock;}
+        if Platform.page=="Logs":Logs{}
+        if Platform.page=="Vault":Vault{}
+        if Platform.status!=""&&Platform.sub!="confirm-sync":Rectangle{height:28px;background:Theme.status;
+            Rectangle{y:0px;height:1px;background:Theme.edge;}
+            Label{x:17px;width:parent.width - 34px;font-size:12px;text:Platform.status;color:Theme.hint;}
+        }
+    }
+}

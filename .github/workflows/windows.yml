@@ -1,4 +1,4 @@
-name: Windows
+name: Tero release checks
 on: [push, pull_request]
 permissions:
   contents: read
@@ -11,7 +11,45 @@ jobs:
       - run: cargo clippy --locked --release --workspace --all-targets -- -D warnings
       - run: cargo test --locked --release --workspace
       - run: python -m pip install asyncssh==2.24.2
-      - name: Test SSH, SFTP, workspaces, graphics and MCP on localhost
-        run: python tests/loopback.py cargo test --locked --release --workspace -- --ignored --test-threads=1
+      - run: python tests/loopback.py cargo test --locked --release -p tero-ssh --test live -- --ignored
+      - run: python tests/loopback.py cargo test --locked --release -p tero-app -- --ignored --skip live_personal_key_roundtrip --test-threads=1
       - run: ./packaging/package.ps1
+      - run: ./tests/installer.ps1 -HostedRunner
       - run: python tests/mcp.py
+      - run: python tests/log_rotation.py
+      - run: |
+          $bundle = Get-ChildItem target/release/build/tero-app-*/out/vault.tar.gz | Select-Object -First 1
+          python tests/vault_installer.py $bundle.FullName
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix landing
+      - run: npm test --prefix landing
+        env:
+          CHROME_BIN: 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+      - run: cargo clippy --locked --release -p tero-server --all-targets --features organization -- -D warnings
+      - run: cargo build --locked --release -p tero-vault --example roundtrip
+      - run: ./packaging/platform.ps1
+      - run: npm install --prefix target/pg-tools --no-save "@embedded-postgres/windows-x64@19.0.0-beta.20"
+      - name: Test the packaged server and web admin
+        run: |
+          $zip = 'dist/Tero-server-windows-x64.zip'
+          if ((Get-FileHash $zip).Hash -ne ((Get-Content "$zip.sha256") -split ' ')[0]) {throw 'Checksum mismatch'}
+          Expand-Archive $zip target/platform
+          $pg = (Get-ChildItem target/pg-tools -Recurse -Filter initdb.exe | Select-Object -First 1).DirectoryName
+          ./tests/platform.ps1 -PostgresBin $pg -DatabaseTls -LoadHosts 50 -SyncClient target/release/examples/roundtrip.exe -Server target/platform/Tero-server/tero-server.exe -Site target/platform/Tero-server/admin/dist -Chrome 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/Dockerfile -t tero-server:0.1.0 .
+      - run: python3 tests/compose.py tero-server:0.1.0
+      - name: Check login and settings after moving Vault to another worker
+        run: |
+          go install sigs.k8s.io/kind@v0.29.0
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          kind create cluster --name teroqa --config tests/kind.yml --wait 120s
+          trap 'kind delete cluster --name teroqa' EXIT
+          kind load docker-image tero-server:0.1.0 --name teroqa
+          python3 tests/kubernetes.py

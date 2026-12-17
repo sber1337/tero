@@ -1,9 +1,11 @@
-param([string]$Binary = "target/release/Tero.exe", [int]$Seconds = 12)
+param([string]$Binary = "target/release/Tero.exe", [int]$Seconds = 12, [switch]$WithAI)
 $ErrorActionPreference = 'Stop'
 if (!$env:TERO_TEST_PORTS) {throw 'Use python tests/loopback.py pwsh -File tests/memory.ps1'}
 foreach ($tabs in 0,5) {
     $env:TERO_TEST_TABS = "$tabs"
-    $process = Start-Process -FilePath $Binary -ArgumentList '--demo','--bench-loopback' -WindowStyle Hidden -PassThru
+    $arguments = @('--demo','--bench-loopback')
+    if ($WithAI) { $arguments += '--bench-ai' }
+    $process = Start-Process -FilePath $Binary -ArgumentList $arguments -WindowStyle Hidden -PassThru
     try {
         $marker = Join-Path $env:TEMP "tero-bench-$($process.Id).ready"
         for ($i=0; $i -lt 100 -and !(Test-Path -LiteralPath $marker); $i++) {

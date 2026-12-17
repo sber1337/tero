@@ -30,6 +30,28 @@ profiles = (
 )
 
 def check_navigation(frame, name, scale):
+    if name == "view-quick-actions":
+        # The pointer finishes on the first row. Both localized buttons must fit below it.
+        for left, right in [(12, 118), (132, 224)]:
+            button = frame.crop(tuple(round(x * scale) for x in (left, 98, right, 119)))
+            if button.getextrema()[0][0] < 12 or button.getextrema()[0][1] < 120:
+                raise ValueError("Missing quick action after terminal selection")
+    if name == "view-hub-output-agent":
+        # Two successful commands with an assistant message between them.
+        # Only the transcript contains cyan prompts and violet author icons here.
+        commands, assistant = set(), set()
+        pixels = frame.load()
+        for y in range(round(112 * scale), frame.height - round(145 * scale)):
+            for x in range(round(65 * scale), frame.width):
+                r, g, b = pixels[x, y][:3]
+                if g - r > 20 and b - g > 12:
+                    commands.add(y)
+                elif r - g > 9 and b - r > 20:
+                    assistant.add(y)
+        if not commands or not any(min(commands) < y < max(commands) for y in assistant):
+            raise ValueError("Missing chat header between the two SSH commands")
+        if any(abs(a - c) < 10 * scale for a in assistant for c in commands):
+            raise ValueError("Assistant header overlaps an SSH command")
     if name.startswith("view-crimson"):
         # Check all three layers independently of locale and glyph rasterization.
         bar = frame.getpixel((round(5 * scale), round(10 * scale)))[:3]

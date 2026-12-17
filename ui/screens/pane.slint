@@ -27,6 +27,31 @@ export component TerminalText inherits Rectangle {
   if run.underline:Rectangle{y:parent.height - 2px;height:1px;background:run.fg;}
  }
 }
+component QuickActions inherits Rectangle {
+ in property<string> id;
+ in property<bool> labels;
+ private property<length> copy-width:labels?118px:32px;
+ private property<length> paste-width:labels?104px:32px;
+ height:40px;width:10px + (Bus.quick-copy?copy-width:0px) + paste-width + 64px;
+ background:#101010;border-color:#343434;border-width:1px;border-radius:12px;
+ drop-shadow-blur:10px;drop-shadow-offset-y:3px;drop-shadow-color:#0008;
+ TouchArea{}
+ HorizontalLayout{
+  padding:5px;
+  if Bus.quick-copy:Btn{
+   width:root.copy-width;size:16px;text-size:13px;
+   icon:@image-url("../../assets/icons/copy.svg");tip:Theme.t("Копировать","Copy");title:root.labels?self.tip:"";
+   clicked=>{Bus.act("copy-selection",root.id);}
+  }
+  Btn{
+   width:root.paste-width;size:16px;text-size:13px;
+   icon:@image-url("../../assets/icons/paste.svg");tip:Theme.t("Вставить","Paste");title:root.labels?self.tip:"";
+   clicked=>{Bus.act("paste",root.id);}
+  }
+  Btn{width:32px;size:16px;icon:@image-url("../../assets/icons/select-all.svg");tip:Theme.t("Выделить всё","Select all");clicked=>{Bus.act("select-all",root.id);}}
+  Btn{width:32px;size:16px;icon:@image-url("../../assets/icons/search.svg");tip:Theme.t("Поиск в истории","Search history");clicked=>{Bus.act("find",root.id);}}
+ }
+}
 export component Pane inherits Rectangle{
  in property<Phase> phase;
  in property<bool> vnc;
@@ -43,6 +68,9 @@ export component Pane inherits Rectangle{
  in property<image> logo;
  clip:true;background:Studio.bg;
  private property<length> pad:Studio.padding*1px;
+ private property<length> menu-x:root.pad;
+ private property<length> menu-y:root.pad;
+ private property<length> start-y:root.pad;
  private property<bool> show-status:Studio.status&&(root.phase.code==0||root.width>=180px);
  private property<length> status-height:root.show-status?32px:0px;
  private property<bool> show-prompt:root.width>580px&&root.online&&!root.vnc;
@@ -83,14 +111,29 @@ export component Pane inherits Rectangle{
   y:0px;height:max(0px,parent.height - root.status-height);
   mouse-cursor:text;
   pointer-event(e)=>{
-   if e.kind==PointerEventKind.down {Bus.act("focus",root.id);}
+   if e.kind==PointerEventKind.down {
+    root.start-y=self.mouse-y;
+    Bus.act("focus",root.id);
+   }
+   if e.kind==PointerEventKind.up||e.button==PointerEventButton.right {
+    root.menu-x=self.mouse-x;
+    root.menu-y=self.mouse-y;
+   }
    if e.button==PointerEventButton.left{
     Bus.mouse(root.id,e.kind==PointerEventKind.down?0:2,floor((self.mouse-x - root.pad)/root.cell),floor((self.mouse-y - root.pad)/root.line));
    }
-   if(e.button==PointerEventButton.right&&e.kind==PointerEventKind.down){Bus.act("paste",root.id);}
+   if(e.button==PointerEventButton.right&&e.kind==PointerEventKind.down){Bus.act("terminal-menu",root.id);}
   }
   moved=>{if self.pressed {Bus.mouse(root.id,1,floor((self.mouse-x - root.pad)/root.cell),floor((self.mouse-y - root.pad)/root.line));}}
-  scroll-event(e)=>{if e.modifiers.control{Bus.act("zoom",e.delta-y>0px?"+":"-");return accept;}Bus.mouse(root.id,e.delta-y>0px?3:4,floor((self.mouse-x - root.pad)/root.cell),floor((self.mouse-y - root.pad)/root.line));return accept;}
+  scroll-event(e)=>{Bus.quick-pane="";if e.modifiers.control{Bus.act("zoom",e.delta-y>0px?"+":"-");return accept;}Bus.mouse(root.id,e.delta-y>0px?3:4,floor((self.mouse-x - root.pad)/root.cell),floor((self.mouse-y - root.pad)/root.line));return accept;}
+ }
+ if root.selected&&!root.vnc&&root.phase.code==0&&Bus.quick-pane==root.id&&root.id!=""&&root.width>=146px&&root.height - root.status-height>=48px:QuickActions{
+  id:root.id;labels:root.width>=310px;
+  x:clamp(root.menu-x - self.width/2,4px,root.width - self.width - 4px);
+  private property<length> above:min(root.start-y,root.menu-y) - root.line - self.height;
+  private property<length> below:max(root.start-y,root.menu-y) + root.line;
+  private property<length> limit:root.height - root.status-height - self.height - 4px;
+  y:clamp(above>=4px?above:below<=limit?below:root.menu-y - root.line - self.height,4px,limit);
  }
  if root.phase.code!=0&&root.visible:Connection{y:0px;height:max(0px,parent.height - root.status-height);phase:root.phase;id:root.id;}
  if root.show-status:Rectangle{y:parent.height - root.status-height;height:root.status-height;background:Theme.status;

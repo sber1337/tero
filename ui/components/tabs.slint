@@ -101,12 +101,13 @@ export component WorkspaceTabs inherits Rectangle {
     private property<bool> compact:root.width<760px;
     private property<length> brand:rail==0px?0px:compact?40px:small&&tabs.length>0?60px:rail;
     private property<bool> squeezed:root.width<840px&&tabs.length>2;
-    private property<length> tools:session?(squeezed?112px:compact?178px:216px):catalog||browser?34px:0px;
+    private property<length> tools:session?(squeezed||compact?184px:284px):catalog||browser?34px:0px;
     private property<length> tools-x:root.width - tools - (compact?138px:146px);
     private property<length> home-width:compact?34px:small&&tabs.length>0?40px:110px;
     private property<length> start:brand + 10px + home-width;
     private property<length> space:max(0px,tools-x - start - 40px);
-    private property<length> preferred-tab:112px;
+    // Keep an icon and a separate close target visible before using the overflow menu.
+    private property<length> preferred-tab:tabs.length>2&&space<tabs.length*112px?64px:112px;
     private property<bool> overflow:tabs.length>1&&tabs.length * preferred-tab>space;
     private property<length> strip:max(0px,space - (overflow?36px:0px));
     private property<int> slots:max(1,floor(strip / preferred-tab));
@@ -136,9 +137,9 @@ export component WorkspaceTabs inherits Rectangle {
     for t[i] in root.tabs:Tab{
         visible:i>=root.first&&i<root.first + root.slots;
         x:root.start + (i - root.first)*root.tab-width;width:root.tab-width - 4px;
-        tool:t.id=="resume-prefs"||t.id=="lua"||t.id=="agents";
+        tool:t.id=="resume-prefs"||t.id=="lua"||t.id=="agents"||t.id.starts-with("hub-");
         host:t;selected:t.id==root.active;state:t.state;name:t.title;
-        tone:t.id=="resume-prefs"?Theme.hint:Theme.lua;
+        tone:t.id=="resume-prefs"?Theme.hint:t.id=="hub-ai"?Theme.ai:t.id=="hub-logs"?Theme.logs:t.id=="hub-vault"?Theme.folder:Theme.lua;
         dirty:t.id=="resume-prefs"?Draft.dirty:t.id=="lua"&&LuaUi.dirty;
         paired:t.id==root.paired;
         preview(offset)=>{
@@ -147,7 +148,7 @@ export component WorkspaceTabs inherits Rectangle {
         reorder(offset)=>{Bus.reorder(t.id,offset);}
         activate=>{if self.tool{Bus.act(t.id,"");}else{Bus.act("tab",t.id);}}
         close-tab=>{
-            if self.tool{Bus.act(t.id=="lua"?"lua-close":t.id=="agents"?"agent-close":"close-prefs","");}
+            if self.tool{Bus.act(t.id.starts-with("hub-")?"hub-close":t.id=="lua"?"lua-close":t.id=="agents"?"agent-close":"close-prefs",t.id);}
             else{Bus.act("close",t.id);}
         }
     }
@@ -164,11 +165,13 @@ export component WorkspaceTabs inherits Rectangle {
         clicked=>{if root.browser{Bus.act("fs-exit","");}else{root.toggle-inspect();}}
     }
     if session:HorizontalLayout{x:root.tools-x;width:root.tools;height:36px;spacing:2px;
+        Btn{icon:@image-url("../../assets/icons/ai.svg");accent:Theme.ai;tip:"Tero AI";clicked=>{Bus.act("hub-dock","");}}
+        Btn{icon:@image-url("../../assets/icons/share.svg");accent:Theme.team;tip:Theme.t("Поделиться","Share");clicked=>{Bus.act("hub-vault","");}}
         Btn{icon:@image-url("../../assets/icons/split.svg");tip:Theme.t("Разделить","Split");clicked=>{Bus.act("split-default",root.active);}}
-        if !root.squeezed:Btn{icon:@image-url("../../assets/icons/rows.svg");tip:Theme.t("Разделить по горизонтали","Split horizontally");clicked=>{Bus.act("split-y",root.active);}}
+        if !root.squeezed&&!root.compact:Btn{icon:@image-url("../../assets/icons/rows.svg");tip:Theme.t("Разделить по горизонтали","Split horizontally");clicked=>{Bus.act("split-y",root.active);}}
         Btn{accent:Theme.folder;icon:@image-url("../../assets/icons/folder.svg");tip:"SFTP";clicked=>{Bus.act("files",root.active);}}
-        if !root.squeezed:Btn{icon:@image-url("../../assets/icons/command.svg");tip:Theme.t("Команды","Commands");clicked=>{Studio.anchor-x=self.absolute-position.x - 249px;Studio.anchor-y=48px;Bus.act("quick","");}}
-        if !root.squeezed:Btn{icon:@image-url("../../assets/icons/pulse.svg");tip:Theme.t("Обзор","Overview");clicked=>{Bus.act("session-info",root.active);}}
+        if !root.squeezed&&!root.compact:Btn{icon:@image-url("../../assets/icons/command.svg");tip:Theme.t("Команды","Commands");clicked=>{Studio.anchor-x=self.absolute-position.x - 249px;Studio.anchor-y=48px;Bus.act("quick","");}}
+        if !root.squeezed&&!root.compact:Btn{icon:@image-url("../../assets/icons/pulse.svg");tip:Theme.t("Обзор","Overview");clicked=>{Bus.act("session-info",root.active);}}
         Btn{icon:@image-url("../../assets/icons/settings.svg");tip:Theme.t("Терминал","Terminal");clicked=>{Bus.act("style","");}}
     }
     Rectangle{y:parent.height - 1px;height:1px;background:#1f1f1f;}

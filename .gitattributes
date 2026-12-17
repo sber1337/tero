@@ -4,3 +4,4 @@
 *.slint text eol=lf
 *.toml text eol=lf
 *.yml text eol=lf
+*.lua text eol=lf

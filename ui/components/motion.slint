@@ -93,7 +93,10 @@ export component Artwork inherits Rectangle {
             width: root.unit * 72;
             height: self.width;
             image-fit: contain;
-            source: root.scene == "servers" ? @image-url("../../assets/illustrations/scene-servers.svg")
+            source: root.scene == "ai" ? @image-url("../../assets/icons/ai.svg")
+                  : root.scene == "vault" ? @image-url("../../assets/icons/vault.svg")
+                  : root.scene == "logs" ? @image-url("../../assets/icons/logs.svg")
+                  : root.scene == "servers" ? @image-url("../../assets/illustrations/scene-servers.svg")
                   : root.scene == "folder" ? @image-url("../../assets/illustrations/scene-folder.svg")
                   : root.scene == "terminal" ? @image-url("../../assets/illustrations/scene-terminal.svg")
                   : root.scene == "key" ? @image-url("../../assets/illustrations/scene-key.svg")
@@ -103,6 +106,7 @@ export component Artwork inherits Rectangle {
                   : root.scene == "alert" ? @image-url("../../assets/illustrations/scene-alert.svg")
                   : root.scene == "success" ? @image-url("../../assets/illustrations/scene-success.svg")
                   : @image-url("../../assets/illustrations/scene-empty.svg");
+            colorize:root.scene=="ai"?Theme.ai:root.scene=="vault"?Theme.folder:root.scene=="logs"?Theme.logs:transparent;
         }
     }
 }

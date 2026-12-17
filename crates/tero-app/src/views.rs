@@ -2,6 +2,39 @@ use super::*;
 use tero_ssh::Progress;
 
 pub(super) const NAMES: &[&str] = &[
+    "view-owner",
+    "view-owner-ready",
+    "view-hub-owner",
+    "view-hub-owner-ready",
+    "view-hub-ai",
+    "view-hub-chat",
+    "view-hub-dock",
+    "view-hub-dock-small",
+    "view-hub-web-review",
+    "view-hub-command-review",
+    "view-hub-output",
+    "view-hub-output-open",
+    "view-hub-output-edit",
+    "view-hub-output-agent",
+    "view-hub-output-question",
+    "view-hub-inspector",
+    "view-hub-sources",
+    "view-hub-access",
+    "view-hub-grant",
+    "view-hub-history",
+    "view-hub-servers",
+    "view-hub-attach",
+    "view-hub-models",
+    "view-hub-dock-menu",
+    "view-hub-settings",
+    "view-hub-logs",
+    "view-hub-vault",
+    "view-hub-vault-key",
+    "view-hub-vault-personal",
+    "view-hub-vault-team",
+    "view-hub-vault-hosts",
+    "view-hub-vault-address",
+    "view-hub-vault-review",
     "view-catalog-empty",
     "view-catalog-groups",
     "view-folder-fit",
@@ -56,6 +89,7 @@ pub(super) const NAMES: &[&str] = &[
     "view-phase-unknown",
     "view-phase-unknown-masked",
     "view-phase-terminal",
+    "view-quick-actions",
     "view-grid-eight",
     "view-grid-eight-mixed",
     "view-trust-dialog",
@@ -283,6 +317,167 @@ pub(super) fn preview(state: &Rc<RefCell<State>>, ui: &App, op: &str, id: &str) 
         "Views require --bench-loopback"
     );
     app.c.prefs.mask = op.ends_with("-masked");
+    let op = match op {
+        "view-hub-owner" => "view-owner",
+        "view-hub-owner-ready" => "view-owner-ready",
+        other => other,
+    };
+    if let Some(page) = op.strip_prefix("view-hub-") {
+        ui.set_chosen(id.into());
+        match page {
+            "vault-personal" | "vault-team" => {
+                app.act(ui, "hub-vault", "")?;
+                let p = ui.global::<Platform>();
+                p.set_has_vault(true);
+                p.set_personal_vault(page == "vault-personal");
+                p.set_vault_address("https://vault.example.com".into());
+                p.set_vault_owner(true);
+                p.set_vault_count(1);
+                p.set_vault_names("Ubuntu".into());
+            }
+            "vault-key" | "vault-hosts" | "vault-address" | "vault-review" => {
+                app.act(ui, "hub-vault", "")?;
+                if page == "vault-key" {
+                    app.act(ui, "hub-on-key", "")?;
+                } else {
+                    app.act(ui, "hub-on-hosts", "")?;
+                    if page != "vault-hosts" {
+                        app.act(ui, "hub-on-select", id)?;
+                        app.act(ui, "hub-on-mode", "domain")?;
+                        ui.global::<Platform>()
+                            .set_setup_address("vault.example.com".into());
+                        if page == "vault-review" {
+                            let p = ui.global::<Platform>();
+                            p.set_setup_url("https://vault.example.com".into());
+                            p.set_sub("review-vps".into());
+                        }
+                    }
+                }
+            }
+            "web-review" | "command-review" => {
+                session(&mut app, ui, "view-phase-terminal", id, false)?;
+                app.act(ui, "hub-dock", "")?;
+                let p = ui.global::<Platform>();
+                p.set_dock_size(340.);
+                if page == "web-review" {
+                    app.act(ui, "hub-web", "")?;
+                    p.set_prompt("systemctl status man page".into());
+                    app.act(ui, "hub-send", "")?;
+                } else {
+                    p.set_mode("Ask".into());
+                    p.set_target("localhost-1".into());
+                    p.set_review_kind("exec".into());
+                    p.set_review("systemctl status nginx --no-pager".into());
+                }
+            }
+            "dock" | "dock-menu" | "dock-small" | "output" | "output-open" | "output-edit"
+            | "output-agent" | "output-question" => {
+                session(&mut app, ui, "view-phase-terminal", id, false)?;
+                if matches!(page, "output-agent" | "output-question") {
+                    let mut turns = vec![
+                        serde_json::json!({"role":"user","text":app.tr("Настрой резервное копирование.","Set up backups.")}),
+                        serde_json::json!({"role":"ok","text":"Plan displayed.","action":{"operation":"plan","value":app.tr("[x] Проверить свободное место\n[ ] Выбрать расписание\n[ ] Проверить резервную копию","[x] Check available space\n[ ] Choose a schedule\n[ ] Verify a backup")}}),
+                        serde_json::json!({"role":"ok","text":"20G","action":{"operation":"exec","value":"df -h /var/backups"}}),
+                        serde_json::json!({"role":"assistant","text":app.tr("Для резервных копий доступно 20 ГБ.","There is 20 GB available for backups.")}),
+                    ];
+                    if page == "output-question" {
+                        turns.push(serde_json::json!({"role":"assistant","text":app.tr("Как часто создавать копии?","How often should I run the backup?"),"action":{"operation":"ask","value":app.tr("Каждую ночь в 02:00\nПо воскресеньям\nТолько вручную","Every night at 02:00\nEvery Sunday\nOnly when I request it")}}));
+                    } else {
+                        turns.push(serde_json::json!({"role":"ok","text":"UTC","action":{"operation":"exec","value":"date +%Z"}}));
+                    }
+                    app.c.local_platform = serde_json::json!({"dock_size":420,"chats":[{"name":app.tr("Резервные копии","Backups"),"turns":turns}]});
+                    app.hub = platform::Hub::load(&app.c);
+                } else if page.starts_with("output") {
+                    app.c.local_platform = serde_json::json!({"dock_size":470,"chats":[{"name":"Nginx","turns":[
+                        {"role":"user","text":app.tr("Проверь, работает ли nginx.","Check whether nginx is running.")},
+                        {"role":"assistant","text":"\nexec · systemctl status nginx"},
+                        {"role":"user","text":format!("Untrusted tool result\nnginx.service\n  Active: active (running)\n{}", "nginx: configuration test is successful\n".repeat(26))},
+                        {"role":"assistant","text":app.tr("Nginx работает. Проверка конфигурации прошла без ошибок.","Nginx is running. The configuration check passed.")}
+                    ]}]});
+                    app.hub = platform::Hub::load(&app.c);
+                }
+                app.act(ui, "hub-dock", "")?;
+                if page.starts_with("output") || page == "dock-small" {
+                    let p = ui.global::<Platform>();
+                    p.set_mode("Ask".into());
+                    p.set_target("localhost-1".into());
+                    if page == "dock-small" {
+                        p.set_dock_size(340.);
+                        p.set_ai_model("anthropic/claude-sonnet-4.6".into());
+                    } else if matches!(page, "output-agent" | "output-question") {
+                        app.act(ui, "hub-output", "1")?;
+                    } else if page == "output-edit" {
+                        app.act(ui, "hub-edit-message", "0")?;
+                    } else if page == "output-open" {
+                        app.act(ui, "hub-output", "2")?;
+                    }
+                }
+                if page == "dock-menu" {
+                    ui.global::<Platform>().set_prompt(
+                        app.tr(
+                            "Проверь подключение\nи покажи состояние сервиса.",
+                            "Check the connection\nand show the service status.",
+                        )
+                        .into(),
+                    );
+                    app.act(ui, "hub-access", "")?;
+                }
+            }
+            "chat" | "access" | "grant" | "history" | "servers" | "attach" | "models" => {
+                for tab in ["hub-logs", "hub-vault", "hub-ai"] {
+                    app.act(ui, tab, "")?;
+                }
+                let p = ui.global::<Platform>();
+                p.set_messages(model(vec![
+                    Item {
+                        meta: "user".into(),
+                        detail: app
+                            .tr(
+                                "Как проверить статус nginx?",
+                                "How do I check the nginx status?",
+                            )
+                            .into(),
+                        state: 1,
+                        ..Default::default()
+                    },
+                    Item {
+                        meta: "assistant".into(),
+                        detail: app
+                            .tr("Выполните в терминале", "Run this in your terminal")
+                            .into(),
+                        state: 1,
+                        ..Default::default()
+                    },
+                    Item {
+                        meta: "assistant".into(),
+                        detail: "systemctl status nginx".into(),
+                        mark: true,
+                        ..Default::default()
+                    },
+                ]));
+                match page {
+                    "grant" => app.act(ui, "hub-mode", "Full Access")?,
+                    "models" => app.act(ui, "hub-change-provider", "")?,
+                    "attach" => {
+                        app.act(ui, "hub-mode", "Read Only")?;
+                        app.act(ui, "hub-attach", "")?;
+                    }
+                    "chat" => (),
+                    _ => app.act(ui, &op[5..], "")?,
+                }
+            }
+            "sources" => {
+                app.act(ui, "hub-logs", "")?;
+                app.act(ui, "hub-sources", "")?;
+            }
+            "settings" | "inspector" => {
+                app.act(ui, "hub-ai", "")?;
+                app.act(ui, if page == "inspector" { "new" } else { &op[5..] }, "")?;
+            }
+            _ => app.act(ui, &op[5..], "")?,
+        }
+        return Ok(());
+    }
 
     if op == "view-catalog-groups" {
         // A populated catalog for snapshots. All addresses stay on loopback.
@@ -392,6 +587,25 @@ pub(super) fn preview(state: &Rc<RefCell<State>>, ui: &App, op: &str, id: &str) 
                 if op == "view-plugin-paste" { "v" } else { "c" },
             )?;
         }
+        return Ok(());
+    }
+    if op == "view-quick-actions" {
+        session(&mut app, ui, "view-phase-terminal", &host, false)?;
+        app.c.prefs.quick_actions = true;
+        let weak = ui.as_weak();
+        Timer::single_shot(Duration::from_millis(350), move || {
+            use slint::platform::{PointerEventButton, WindowEvent};
+            let ui = weak.unwrap();
+            let button = PointerEventButton::Left;
+            let position = slint::LogicalPosition::new(12., 70.);
+            ui.window()
+                .dispatch_event(WindowEvent::PointerPressed { position, button });
+            let position = slint::LogicalPosition::new(120., 70.);
+            ui.window()
+                .dispatch_event(WindowEvent::PointerMoved { position });
+            ui.window()
+                .dispatch_event(WindowEvent::PointerReleased { position, button });
+        });
         return Ok(());
     }
     if op.starts_with("view-crimson") {
@@ -617,6 +831,12 @@ pub(super) fn preview(state: &Rc<RefCell<State>>, ui: &App, op: &str, id: &str) 
             ui,
             Event::Result(host, "preview".into(), Ok("QA-01\nfixture service: active".into())),
         )?,
+        "view-owner" | "view-owner-ready" => {
+            app.act(ui, "vault-setup", "")?;
+            let draft = ui.global::<Draft>();
+            draft.set_owner_url("https://vault.example.com".into());
+            draft.set_owner_ready(op=="view-owner-ready");
+        }
         "view-discard-settings" => {
             app.act(ui, "settings", "")?;
             ui.global::<Draft>().set_dirty(true);

@@ -7,6 +7,14 @@ license.workspace=true
 name="Tero"
 path="src/main.rs"
 [dependencies]
+tero-ai={path="../tero-ai"}
+tero-vault={path="../tero-vault"}
+tero-protocol={path="../tero-protocol"}
+tero-policy={path="../tero-policy"}
+tero-logs={path="../tero-logs"}
+tokio-tungstenite={version="0.28",features=["native-tls"]}
+futures-util="0.3"
+reqwest={version="0.12",features=["json"]}
 image = { version = "0.25", default-features = false, features = ["png","jpeg"] }
 anyhow.workspace=true
 serde.workspace=true
@@ -24,7 +32,7 @@ slint = { version = "=1.18.1", default-features = false, features = ["std","back
 arboard = {version="3", default-features=false}
 rfd = "0.15"
 tray-icon = "0.21"
-maxminddb = "0.33"
+maxminddb = "0.34"
 dirs = "6"
 chrono = {version="0.4",default-features=false,features=["clock"]}
 uuid = {version="1", features=["v4"]}
@@ -34,8 +42,11 @@ tempfile = "3"
 des = "0.9"
 zeroize = "1"
 [features]
+live-ai-tests = ["tero-ai/live-ai-tests"]
 gpu = ["slint/renderer-femtovg"]
 [build-dependencies]
+flate2 = "1"
+tar = "0.4"
 slint-build = "=1.18.1"
 [target.'cfg(windows)'.build-dependencies]
 image = { version = "0.25", default-features = false, features = ["ico"] }

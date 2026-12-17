@@ -1,0 +1,16 @@
+version: 1
+servers:
+  production-web:
+    diagnostics: true
+    auto_recovery: false
+    services:
+      nginx:
+        allowed_actions: [restart]
+    containers:
+      web-cache:
+        allowed_actions: [start]
+        stop_if_unhealthy: false
+    limits:
+      max_attempts: 2
+      cooldown_seconds: 300
+    on_failure: telegram

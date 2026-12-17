@@ -24,7 +24,7 @@ fn guide_source(id: &str, ru: bool) -> Option<(&'static str, &'static str)> {
 }
 
 // Only format the bundled guides for display. Copy and save always use the source.
-fn guide_blocks(name: &str, body: &str) -> Vec<GuideBlock> {
+pub(super) fn guide_blocks(name: &str, body: &str) -> Vec<GuideBlock> {
     let code = |text: &str| GuideBlock {
         code: true,
         content: text.into(),

@@ -1,0 +1,13 @@
+**
+!Cargo.toml
+!Cargo.lock
+!crates/**
+!recipes/**
+!admin/**
+!assets/icons/*.svg
+!assets/illustrations/rings.svg
+admin/node_modules
+admin/dist
+admin/.env*
+**/*.key
+**/*.pem

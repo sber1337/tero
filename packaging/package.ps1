@@ -19,7 +19,8 @@ if ($LASTEXITCODE) {throw 'Build failed'}
 if (!$icon) {throw 'Missing Windows icon from tero-app build'}
 New-Item -ItemType Directory -Force -Path dist/Tero | Out-Null
 Copy-Item -LiteralPath $icon -Destination dist/Tero.ico
-$payload = 'target/release/Tero.exe','target/release/tero-mcp.exe','config/tiles.lua','LICENSE'
+$target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'target' }
+$payload = "$target/release/Tero.exe","$target/release/tero-mcp.exe",'config/tiles.lua','LICENSE','docs/PLATFORM.md'
 Copy-Item -LiteralPath $payload -Destination dist/Tero
 foreach ($language in '', '.ru') {
     foreach ($name in 'LUA-AGENTS','MCP','PLUGINS') {
@@ -37,7 +38,16 @@ $licenseLines = foreach ($file in $notices) {
     Get-Content -LiteralPath $file -Raw
 }
 $licenseLines | Set-Content -Encoding utf8 -LiteralPath dist/Tero/NOTICE.txt
+$expected = @($payload | ForEach-Object { Split-Path $_ -Leaf }) + @('NOTICE.txt')
+foreach ($language in '', '.ru') {
+    foreach ($name in 'README','PROFILES','LUA-AGENTS','MCP','PLUGINS') {
+        $expected += "$name$language.md"
+    }
+}
+if (Compare-Object $expected @(Get-ChildItem -LiteralPath dist/Tero -Force -Name)) {
+    throw 'Unexpected files in dist/Tero. Build the client in a clean checkout.'
+}
 Compress-Archive -LiteralPath dist/Tero -DestinationPath dist/Tero-windows-x64.zip -Force
 target/wix/wix.exe build packaging/Tero.wxs -arch x64 -o dist/Tero-windows-x64.msi -intermediateFolder target/installer -pdbtype none
 if ($LASTEXITCODE) {throw 'Installer build failed'}
-Get-FileHash -Path dist/Tero-windows-x64.* -Algorithm SHA256 | ForEach-Object {"$($_.Hash)  $(Split-Path $_.Path -Leaf)"} | Set-Content -Encoding ascii dist/SHA256SUMS
+Get-FileHash -LiteralPath dist/Tero-windows-x64.msi,dist/Tero-windows-x64.zip -Algorithm SHA256 | ForEach-Object {"$($_.Hash)  $(Split-Path $_.Path -Leaf)"} | Set-Content -Encoding ascii dist/SHA256SUMS

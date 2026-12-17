@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tero
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: tero}
+  template:
+    metadata:
+      labels: {app: tero}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: tero
+          image: tero-server:0.1.0
+          ports: [{name: http, containerPort: 8940}]
+          envFrom: [{secretRef: {name: tero-server}}]
+          env:
+            - {name: TERO_DAYS, value: "30"}
+            - {name: TERO_WORKERS, value: "8"}
+          readinessProbe:
+            httpGet: {path: /api/v1/health, port: http}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: tero}
+spec:
+  selector: {app: tero}
+  ports: [{name: http, port: 8940, targetPort: http}]

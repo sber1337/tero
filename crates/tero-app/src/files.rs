@@ -904,7 +904,7 @@ impl State {
         Ok(())
     }
 }
-async fn read_small(s: &SftpSession, path: &str) -> Result<Vec<u8>> {
+pub(super) async fn read_small(s: &SftpSession, path: &str) -> Result<Vec<u8>> {
     let mut b = vec![];
     s.open(path).await?.take(65537).read_to_end(&mut b).await?;
     ensure!(b.len() <= 65536, "Text limit 64 KiB");

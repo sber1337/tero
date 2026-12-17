@@ -15,6 +15,8 @@ impl State {
         d.set_language(i32::from(!p.ru));
         d.set_mask(p.mask);
         d.set_motion(p.motion);
+        d.set_windows_keyboard(p.windows_keyboard);
+        d.set_quick_actions(p.quick_actions);
         d.set_geo(p.geo.as_str().into());
         d.set_font(p.font.as_str().into());
         d.set_size(p.size.to_string().into());
@@ -36,6 +38,8 @@ impl State {
         p.ru = d.get_language() == 0;
         p.mask = d.get_mask();
         p.motion = d.get_motion();
+        p.windows_keyboard = d.get_windows_keyboard();
+        p.quick_actions = d.get_quick_actions();
         p.geo = d.get_geo().trim().to_owned();
         p.font = d.get_font().trim().to_owned();
         ensure!(
@@ -199,6 +203,8 @@ impl State {
                 self.render_tabs(ui);
                 ui.set_tasks(Default::default());
                 draft.set_signing_key("".into());
+                draft.set_owner_code("".into());
+                draft.set_owner_notice("".into());
                 draft.set_dirty(false);
                 self.changes = true;
                 ui.invoke_take_focus();

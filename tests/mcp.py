@@ -16,12 +16,16 @@ try:
     names={t['name'] for t in tools}
     assert len(names)==len(tools) and {"lua.apply","plugins.install","docs.read","terminal.selection"}<=names,tools
     resources=send("resources/list",{},3)["result"]["resources"]
-    uris = [r["uri"] for r in resources]
-    docs = {"mcp", "lua", "profiles", "plugins", "crimson", "windows-keys", "example"}
-    assert len(uris) == len(set(uris)), uris
-    assert set(uris) == {"tero://events"} | {f"tero://docs/{name}" for name in docs}, uris
-    crimson=send("resources/read",{"uri":"tero://docs/crimson"},6)["result"]["contents"][0]["text"]
-    assert 'wallpaper' in crimson and 'actions' in crimson
+    documents = {"mcp", "lua", "profiles", "plugins", "crimson", "windows-keys", "example"}
+    expected = {"tero://events", *(f"tero://docs/{name}" for name in documents)}
+    assert {item["uri"] for item in resources} == expected
+    assert len(resources) == len(expected)
+    for request_id, name in enumerate(sorted(documents), 6):
+        uri = f"tero://docs/{name}"
+        item = send("resources/read", {"uri": uri}, request_id)["result"]["contents"][0]
+        assert item["uri"] == uri and item["text"].strip()
+        if name == "crimson":
+            assert "wallpaper" in item["text"] and "actions" in item["text"]
     doc=send("resources/read",{"uri":"tero://docs/plugins"},5)["result"]["contents"][0]["text"]
     assert "plugins.validate" in doc
     res=send("tools/call",{"name":"servers.list","arguments":{}},4)

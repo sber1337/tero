@@ -156,6 +156,8 @@ pub struct Settings {
     pub ru: bool,
     pub mask: bool,
     pub motion: bool,
+    pub windows_keyboard: bool,
+    pub quick_actions: bool,
     pub profile: String,
     pub dense: bool,
     pub prompt_asked: bool,
@@ -181,6 +183,8 @@ impl Default for Settings {
             ru: true,
             mask: false,
             motion: true,
+            windows_keyboard: false,
+            quick_actions: false,
             profile: String::new(),
             dense: false,
             prompt_asked: false,
@@ -326,6 +330,8 @@ impl Default for FolderStyle {
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Catalog {
+    #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
+    pub local_platform: serde_json::Value,
     pub folder_styles: BTreeMap<String, FolderStyle>,
     pub flat_catalog: bool,
     pub plugins: BTreeMap<String, String>,
@@ -387,6 +393,7 @@ impl Catalog {
     }
     pub fn portable(&self) -> Self {
         let mut c = self.clone();
+        c.local_platform = serde_json::Value::Null;
         c.agents.clear();
         c.plugins.clear();
         c.plugin_layers.clear();

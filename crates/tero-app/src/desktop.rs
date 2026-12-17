@@ -83,6 +83,13 @@ pub(super) fn open_text(path: std::path::PathBuf) -> std::io::Result<()> {
     .spawn()?;
     Ok(())
 }
+pub(super) fn open_vault(origin: &str) -> std::io::Result<()> {
+    let windows = std::env::var_os("SystemRoot").ok_or(std::io::ErrorKind::NotFound)?;
+    std::process::Command::new(std::path::PathBuf::from(windows).join("explorer.exe"))
+        .arg(format!("{origin}/"))
+        .spawn()?;
+    Ok(())
+}
 pub(super) fn open_folder(path: std::path::PathBuf) -> std::io::Result<()> {
     std::process::Command::new("explorer.exe")
         .arg(path)

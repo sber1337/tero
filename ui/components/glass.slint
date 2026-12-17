@@ -1,0 +1,33 @@
+import {Bus} from "../foundations/base.slint";
+
+// Sample once before the overlay paints. Keep the opaque fallback for renderers
+// without snapshots and never run a background filter in the animation loop.
+export component Glass inherits Rectangle {
+    private property<image> backdrop;
+    private property<bool> pending:true;
+    private property<bool> sampling;
+    visible:!sampling;
+    Timer {
+        running:root.pending;
+        interval:1ms;
+        triggered=>{
+            root.sampling=true;
+            root.backdrop=Bus.frost(root.absolute-position.x,root.absolute-position.y,root.width,root.height);
+            root.sampling=false;
+            root.pending=false;
+        }
+    }
+    border-radius:13px;
+    drop-shadow-blur:18px;drop-shadow-offset-y:5px;drop-shadow-color:#00000088;
+    background:#1b1b1b;
+    Rectangle {
+        clip:true;border-radius:root.border-radius;
+        if root.backdrop.width>0:Image{source:root.backdrop;width:parent.width;height:parent.height;image-fit:fill;opacity:0.29;}
+        Rectangle{
+            background:#0a0a0a36;
+            border-width:1px;border-radius:root.border-radius;
+            border-color:#ffffff26;
+        }
+    }
+    @children
+}

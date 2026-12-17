@@ -16,6 +16,18 @@ export component Sidebar inherits Rectangle{
   ScrollView{x:10px;y:68px;width:parent.width - 18px;height:divider.y - self.y - 2px;content-width:self.visible-width;
    VerticalLayout{width:parent.width;spacing:2px;padding-right:3px;
     for link[i] in root.nav:VerticalLayout{
+     if i==3:VerticalLayout{spacing:2px;
+      Rectangle{height:12px;Rectangle{width:root.small?24px:parent.width - 8px;height:1px;background:Theme.edge;}}
+      for tool in [
+       {title:"Tero AI",op:"hub-ai",ic:@image-url("../../assets/icons/ai.svg"),tint:Theme.ai},
+       {title:Theme.t("Журналы","Logs"),op:"hub-logs",ic:@image-url("../../assets/icons/logs.svg"),tint:Theme.logs},
+       {title:"Vault",op:"hub-vault",ic:@image-url("../../assets/icons/vault.svg"),tint:Theme.folder}
+      ]:Btn{
+       left:!root.small;title:root.small?"":tool.title;tip:tool.title;size:16px;text-size:13px;
+       height:root.dense?32px:35px;icon:tool.ic;active:root.current==tool.op;accent:tool.tint;
+       clicked=>{Bus.act(tool.op,"");}
+      }
+     }
      if i==3:Rectangle{height:49px;
       if !root.small:Label{x:13px;y:14px;height:32px;text:Theme.t("Папки","Folders");font-size:12px;font-weight:550;color:Theme.muted;}
       Btn{x:root.small?(parent.width - self.width)/2:parent.width - 34px;y:13px;width:34px;height:32px;size:15px;icon:@image-url("../../assets/icons/plus.svg");tip:Theme.t("Создать папку","New folder");clicked=>{Bus.act("group","");}}
@@ -44,7 +56,8 @@ export component Sidebar inherits Rectangle{
      }
      if item.op!="":Btn{
       left:!root.small;title:root.small?"":item.title;tip:item.title;size:16px;text-size:13px;height:root.dense?32px:35px;
-      icon:item.ic;active:root.current==item.op;accent:item.op=="lua"?Theme.lua:item.op=="sftp-hosts"?Theme.folder:Theme.hint;
+      icon:item.ic;active:root.current==item.op;
+      accent:item.op=="sftp-hosts"?Theme.folder:item.op=="lua"?Theme.lua:Theme.hint;
       clicked=>{
        if item.op=="quick"{Studio.anchor-x=self.absolute-position.x + self.width + 8px;Studio.anchor-y=self.absolute-position.y;}
        Bus.act(item.op,"");

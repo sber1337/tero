@@ -1,0 +1,100 @@
+import {Theme,Label,Pic,Bus} from "../foundations/base.slint";
+import {Platform,Entry,Action,Back,Group,Heading,Caption,Choices,PickerPage} from "../components/platform.slint";
+import {Artwork} from "../components/motion.slint";
+import {ScrollView,ListView} from "std-widgets.slint";
+
+component SourceList inherits Group {
+    in property<bool> back;
+    VerticalLayout{padding:10px;spacing:9px;
+        HorizontalLayout{height:34px;spacing:5px;
+            if root.back:Back{}
+            Label{text:Theme.t("Источники","Sources");font-weight:600;font-size:15px;}
+            Action{width:34px;op:"hub-discover";icon:@image-url("../../assets/icons/reload.svg");tip:Theme.t("Найти журналы","Discover logs");}
+        }
+        Rectangle{height:1px;background:Theme.edge;}
+        if Platform.sources.length==0:VerticalLayout{alignment:center;spacing:8px;
+            Rectangle{height:26px;Pic{source:@image-url("../../assets/icons/server.svg");tint:Theme.logs;width:24px;height:24px;}}
+            Label{height:36px;font-size:12px;color:Theme.hint;wrap:word-wrap;horizontal-alignment:center;text:Theme.t("Выберите сервер для поиска журналов","Select a server to find logs");}
+            Action{title:Theme.t("Выбрать сервер","Select server");op:"hub-servers";soft:true;}
+        }
+        if Platform.sources.length>0:Choices{data:Platform.sources;compact:true;}
+    }
+}
+
+export component Logs inherits Rectangle {
+    private property<bool> split:root.width>=810px;
+    private property<bool> narrow:root.width<715px;
+    private property<bool> dates;
+    private property<length> gap:root.width<650px?12px:21px;
+    if Platform.sub=="servers":PickerPage{width:min(540px,parent.width);title:Theme.t("Выберите сервер","Select a server");}
+    if Platform.sub=="sources":SourceList{back:true;x:root.gap;y:root.gap;width:parent.width - self.x*2;height:parent.height - self.y*2;}
+    if Platform.sub=="":VerticalLayout{
+        padding:root.gap;spacing:11px;
+        HorizontalLayout{height:38px;spacing:8px;
+            Heading{text:Theme.t("Журналы","Logs");font-size:root.narrow?19px:23px;}
+            Action{width:min(190px,root.width*0.28);icon:@image-url("../../assets/icons/server.svg");accent:Theme.logs;
+                title:Platform.target==""?Theme.t("Сервер","Server"):Platform.target;op:"hub-servers";soft:true;left:true;reserve:19px;
+                Pic{x:parent.width - 22px;width:13px;height:13px;source:@image-url("../../assets/icons/down.svg");}
+            }
+            Action{width:root.narrow?35px:134px;icon:@image-url("../../assets/icons/vault.svg");accent:Theme.folder;title:root.narrow?"":self.tip;tip:Theme.t("Архив Vault","Vault archive");op:"hub-archive";soft:true;}
+            Action{width:root.narrow?35px:110px;icon:@image-url("../../assets/icons/download.svg");title:root.narrow?"":self.tip;tip:Theme.t("Экспорт","Export");op:"hub-export";soft:true;}
+        }
+        HorizontalLayout{spacing:12px;
+            if root.split:SourceList{width:clamp(root.width*0.24,207px,294px);}
+            Group{
+                VerticalLayout{padding:11px;spacing:9px;
+                    HorizontalLayout{height:36px;spacing:6px;
+                        if !root.split:Action{icon:@image-url("../../assets/icons/rows.svg");accent:Theme.logs;op:Platform.sources.length>0?"hub-sources":"hub-discover";width:36px;tip:Theme.t("Источники","Sources");soft:true;}
+                        Entry{icon:@image-url("../../assets/icons/logs.svg");accent:Theme.logs;hint:"file:/var/log/…";value<=>Platform.source;mono:true;accept=>{Bus.act("hub-read","");}}
+                        Action{icon:@image-url("../../assets/icons/arrow.svg");width:root.width<495px?36px:114px;title:root.width<495px?"":self.tip;tip:Theme.t("Открыть","Open");op:"hub-read";light:true;}
+                        Action{icon:Platform.live?@image-url("../../assets/icons/pause.svg"):@image-url("../../assets/icons/pulse.svg");
+                            accent:Platform.live?Theme.green:Theme.hint;width:92px;title:Platform.live?Theme.t("Пауза","Pause"):"Live";op:"hub-live";active:Platform.live;}
+                    }
+                    HorizontalLayout{height:36px;spacing:5px;
+                        Entry{icon:@image-url("../../assets/icons/search.svg");hint:Theme.t("Поиск по записям","Search entries");value<=>Platform.query;accept=>{Bus.act("hub-filter","");}}
+                        Action{width:32px;title:".*";active:Platform.regex;op:"hub-regex";}
+                        Action{width:87px;title:Platform.level=="ALL"?Theme.t("Все","All"):Platform.level;op:"hub-level";soft:true;}
+                        Action{icon:@image-url("../../assets/icons/clock.svg");width:34px;tip:Theme.t("Период","Time range");active:root.dates;clicked=>{root.dates=!root.dates;}}
+                        Action{icon:@image-url("../../assets/icons/filters.svg");op:"hub-filter";width:34px;tip:Theme.t("Применить фильтр","Apply filter");soft:true;}
+                    }
+                    if root.dates:HorizontalLayout{height:36px;spacing:8px;
+                        Entry{hint:Theme.t("С · ДД.ММ.ГГГГ ЧЧ:ММ","From · YYYY-MM-DD HH:MM");value<=>Platform.since;}
+                        Entry{hint:Theme.t("До · ДД.ММ.ГГГГ ЧЧ:ММ","Until · YYYY-MM-DD HH:MM");value<=>Platform.until;}
+                        Action{width:36px;icon:@image-url("../../assets/icons/reload.svg");tip:Theme.t("Обновить","Refresh");op:"hub-read";}
+                    }
+                    Rectangle{height:1px;background:Theme.edge;}
+                    if Platform.lines.length==0:Rectangle{clip:true;
+                        VerticalLayout{alignment:center;spacing:8px;
+                            Artwork{min-height:0px;preferred-height:90px;max-height:106px;scene:"logs";}
+                            Label{horizontal-alignment:center;height:26px;font-size:17px;font-weight:600;text:Theme.t("Нет записей","No entries");}
+                            Label{horizontal-alignment:center;height:32px;wrap:word-wrap;font-size:13px;color:Theme.hint;text:Theme.t("Откройте источник или измените фильтр.","Open a source or change the filter.");}
+                        }
+                    }
+                    if Platform.lines.length>0:ListView{
+                        for line in Platform.lines:Rectangle{height:32px;border-radius:6px;background:line.detail==Platform.selected?Theme.select:area.has-hover?Theme.hover:transparent;
+                            private property<color> tone:line.title=="WARN"?Theme.amber:line.title=="INFO"?Theme.logs:Theme.red;
+                            Rectangle{x:6px;width:6px;height:6px;border-radius:3px;background:parent.tone;}
+                            Label{x:19px;width:64px;text:line.title;font-family:"Cascadia Mono";font-size:11px;color:parent.tone;}
+                            Label{x:85px;width:parent.width - 89px;text:line.subtitle;font-family:"Cascadia Mono";font-size:12px;}
+                            area:=TouchArea{mouse-cursor:pointer;clicked=>{Platform.selected=Platform.selected==line.detail?"":line.detail;}}
+                        }
+                    }
+                    if Platform.selected!="":Rectangle{
+                        height:min(144px,root.height*0.25);background:Theme.field;border-radius:Theme.radius;
+                        VerticalLayout{padding:7px;spacing:5px;
+                            ScrollView{content-width:self.visible-width;
+                                TextInput{width:parent.width;height:self.preferred-height;text:Platform.selected;wrap:word-wrap;single-line:false;read-only:true;color:Theme.ink;font-family:"Cascadia Mono";font-size:12px;}
+                            }
+                            HorizontalLayout{height:34px;spacing:5px;
+                                Action{icon:@image-url("../../assets/icons/ai.svg");accent:Theme.ai;title:Theme.t("В чат","Attach to AI");op:"hub-log-chat";}
+                                Rectangle{}
+                                Action{width:34px;icon:@image-url("../../assets/icons/copy.svg");op:"hub-copy";arg:Platform.selected;tip:Theme.t("Копировать","Copy");}
+                                Action{width:34px;icon:@image-url("../../assets/icons/close.svg");tip:Theme.t("Закрыть","Close");clicked=>{Platform.selected="";}}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

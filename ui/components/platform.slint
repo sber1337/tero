@@ -1,0 +1,178 @@
+import {Theme,Label,Btn,Pic,Item,Bus} from "../foundations/base.slint";
+import {ListView} from "std-widgets.slint";
+
+export global Platform {
+    in-out property<string> page;
+    in-out property<bool> wide;
+    in-out property<length> dock-size;
+    in-out property<string> sub;
+    in-out property<string> status;
+    in-out property<string> target;
+    in-out property<string> provider;
+    in-out property<string> url;
+    in-out property<string> api-key;
+    in-out property<string> ai-model;
+    in-out property<string> model-search;
+    in-out property<int> model-count;
+    in-out property<bool> loading-models;
+    in-out property<bool> model-error;
+    in-out property<string> prompt;
+    in-out property<bool> editing-prompt;
+    in-out property<bool> answering;
+    in-out property<[Item]> answers;
+    in-out property<string> mode:"Chat";
+    in-out property<string> attachment;
+    in-out property<string> review;
+    in-out property<string> review-kind;
+    in-out property<bool> server-fault;
+    in-out property<string> activity;
+    in-out property<bool> opening;
+    in-out property<bool> web;
+    in-out property<bool> busy;
+    in-out property<bool> plain;
+    in-out property<bool> undo;
+    in-out property<[Item]> messages;
+    in-out property<[Item]> conversations;
+    in-out property<[Item]> sources;
+    in-out property<bool> ai-tab;
+    in-out property<bool> logs-tab;
+    in-out property<bool> vault-tab;
+    in-out property<bool> has-vault;
+    in-out property<bool> personal-vault;
+    in-out property<bool> vault-paused;
+    in-out property<bool> vault-background;
+    in-out property<bool> vault-refreshing;
+    in-out property<bool> vault-failed;
+    in-out property<bool> vault-conflict;
+    in-out property<bool> vault-owner;
+    in-out property<int> vault-count;
+    in-out property<string> vault-address;
+    in-out property<string> vault-names;
+    in-out property<[Item]> vault-list;
+    out property<string> current: page=="AI"?"hub-ai":page=="Logs"?"hub-logs":page=="Vault"?"hub-vault":"";
+    pure public function model-icon(name:string)->image {
+        return name=="OpenAI"?@image-url("../../assets/brands/openai.svg"):name=="Gemini"?@image-url("../../assets/brands/googlegemini.svg"):name=="Ollama"?@image-url("../../assets/brands/ollama.svg"):name=="Anthropic"?@image-url("../../assets/brands/claude.svg"):@image-url("../../assets/icons/model.svg");
+    }
+    pure public function model-color(name:string)->color {
+        return name=="Gemini"?#91adff:name=="Anthropic"?#e58f70:name=="OpenAI"||name=="Ollama"?Theme.ink:Theme.ai;
+    }
+    in-out property<string> chat-name;
+    in-out property<[Item]> choices;
+    in-out property<string> source:"journal";
+    in-out property<string> query;
+    in-out property<string> level:"ALL";
+    in-out property<string> since;
+    in-out property<string> until;
+    in-out property<bool> regex;
+    in-out property<bool> live;
+    in-out property<[Item]> lines;
+    in-out property<string> selected;
+    in-out property<string> endpoint;
+    in-out property<string> access;
+    in-out property<string> setup-host;
+    in-out property<string> setup-address;
+    in-out property<bool> setup-domain;
+    in-out property<string> setup-url;
+    in-out property<string> setup-error;
+    in-out property<string> setup-busy;
+    in-out property<bool> setup-saved;
+    in-out property<string> setup-admin;
+    in-out property<string> setup-otp;
+    in-out property<string> setup-name;
+    in-out property<bool> setup-empty;
+    in-out property<string> room;
+    in-out property<string> member;
+    in-out property<string> ttl:"900";
+    in-out property<string> participants;
+    in-out property<bool> shared;
+    in-out property<bool> syncing;
+}
+
+export component Entry inherits Rectangle {
+    in property<string> hint;
+    in-out property<string> value;
+    in property<bool> password;
+    in property<image> icon;
+    in property<color> accent:Theme.muted;
+    in property<bool> mono;
+    private property<length> inset:icon.width>0?36px:12px;
+    callback accept();
+    callback edited();
+    height:36px;border-radius:Theme.radius;background:Theme.field;
+    border-width:1px;border-color:edit.has-focus?Theme.hint:#292929;
+    animate border-color {duration:Theme.feedback;}
+    if root.icon.width>0:Pic{x:11px;width:16px;height:16px;source:root.icon;tint:root.accent;}
+    if root.value=="":Label{x:root.inset;width:parent.width - root.inset - 10px;text:root.hint;color:Theme.muted;font-size:13px;}
+    edit:=TextInput{x:root.inset;width:parent.width - root.inset - 10px;height:parent.height;
+        single-line:true;vertical-alignment:center;text<=>root.value;
+        input-type:root.password?InputType.password:InputType.text;color:Theme.ink;font-size:13px;
+        font-family:root.mono?"Cascadia Mono":Theme.typeface;
+        accessible-label:root.hint;accepted=>{root.accept();}edited=>{root.edited();}
+        key-pressed(e)=>{if e.text==Key.Escape {Bus.act("hub-back","");return EventResult.accept;}return reject;}
+    }
+}
+export component Action inherits Btn {
+    in property<string> op;
+    in property<string> arg;
+    height:34px;text-size:13px;tip:self.title;size:16px;
+    clicked=>{Bus.act(op,arg);}
+}
+export component Back inherits Action {
+    icon:@image-url("../../assets/icons/back.svg");op:"hub-back";
+    width:34px;tip:Theme.t("Назад","Back");soft:true;
+}
+export component Group inherits Rectangle {
+    background:Theme.panel;border-radius:Theme.card-radius;border-width:1px;border-color:Theme.edge;
+}
+export component Caption inherits Label {height:21px;font-size:13px;color:Theme.hint;font-weight:550;}
+export component Heading inherits Label {height:36px;font-size:22px;font-weight:620;}
+export component Choices inherits ListView {
+    in property<[Item]> data:Platform.choices;
+    in property<bool> compact;
+    in property<bool> menu;
+    for row in root.data:Rectangle{
+        height:root.menu?36px:root.compact?39px:55px;width:root.visible-width;
+        private property<bool> vault:row.meta=="hub-select"||row.meta=="hub-upload-key"||row.meta=="hub-download-key";
+        private property<bool> member:row.meta=="hub-member"||row.meta=="hub-join";
+        private property<bool> provider:row.meta=="hub-provider";
+        private property<bool> source:row.meta=="hub-source";
+        private property<bool> current:row.chosen||(self.source&&row.id==Platform.source)||(self.member&&row.id==Platform.member)||(self.provider&&row.id==Platform.provider);
+        background:area.has-hover?Theme.hover:current?Theme.select:transparent;
+        animate background{duration:Theme.feedback;}
+        border-radius:Theme.radius;
+        if row.pic.width>0:Image{x:12px;width:18px;height:18px;source:row.pic;image-fit:contain;}
+        if row.pic.width==0:Pic{
+            x:12px;width:18px;height:18px;
+            source:parent.provider?Platform.model-icon(row.id)
+                :row.meta=="hub-model"?Platform.model-icon(Platform.provider)
+                :parent.member?@image-url("../../assets/icons/members.svg")
+                :parent.vault?@image-url("../../assets/icons/vault.svg")
+                :parent.source?@image-url("../../assets/icons/logs.svg")
+                :row.meta=="hub-switch"?@image-url("../../assets/icons/chat.svg")
+                :row.meta=="hub-pause"?@image-url("../../assets/icons/pause.svg")
+                :row.meta=="hub-sync"||row.meta=="hub-resume"||row.meta=="hub-background"?@image-url("../../assets/icons/reload.svg")
+                :row.meta=="hub-confirm-sync"||row.meta=="hub-confirm-import"?@image-url("../../assets/icons/state-ok.svg")
+                :row.meta=="hub-receive"?@image-url("../../assets/icons/vault.svg")
+                :row.meta=="hub-import"?@image-url("../../assets/icons/plus.svg")
+                :row.meta=="hub-command"?@image-url("../../assets/icons/command.svg")
+                :row.meta=="hub-team-target"?@image-url("../../assets/icons/vault.svg")
+                :row.meta=="hub-context"&&row.id=="history"?@image-url("../../assets/icons/clock.svg")
+                :row.meta=="hub-context"&&row.id=="selection"?@image-url("../../assets/icons/copy.svg"):@image-url("../../assets/icons/terminal.svg");
+            tint:parent.provider?Platform.model-color(row.id):row.meta=="hub-model"?Platform.model-color(Platform.provider):parent.vault?Theme.folder:parent.member?Theme.team:parent.source?Theme.logs:parent.current?Theme.ai:Theme.hint;
+        }
+        Label{x:41px;y:root.compact||row.subtitle==""?0px:6px;height:root.compact||row.subtitle==""?parent.height:22px;
+            width:parent.width - 74px;text:row.title;font-weight:parent.current?600:500;font-size:13px;}
+        if !root.compact&&row.subtitle!="":Label{x:41px;y:27px;height:20px;width:parent.width - 74px;text:row.subtitle;color:Theme.muted;font-size:12px;}
+        if !root.compact||root.menu:Pic{visible:!root.menu||parent.current;x:parent.width - 25px;width:15px;height:15px;source:parent.current?@image-url("../../assets/icons/state-ok.svg"):@image-url("../../assets/icons/chevron-right.svg");tint:parent.current?Theme.green:Theme.muted;}
+        area:=TouchArea{mouse-cursor:pointer;clicked=>{Bus.act(row.meta,row.id);}}
+        accessible-role:button;accessible-label:row.title;accessible-action-default=>{Bus.act(row.meta,row.id);}
+    }
+}
+export component PickerPage inherits Rectangle {
+    in property<string> title;
+    VerticalLayout{padding:16px;spacing:14px;
+        HorizontalLayout{height:36px;spacing:12px;Back{} Heading{text:root.title;font-size:18px;}}
+        if Platform.choices.length==0:Label{text:Theme.t("Здесь пока ничего нет","No entries yet");horizontal-alignment:center;color:Theme.muted;}
+        if Platform.choices.length>0:Choices{}
+    }
+}

@@ -1,0 +1,31 @@
+services:
+  tero:
+    environment:
+      TERO_DAYS: ${TERO_DAYS:-30}
+      TERO_WORKERS: ${TERO_WORKERS:-4}
+      TERO_CLICKHOUSE: http://archive:8123
+      CLICKHOUSE_PASSWORD: ${ARCHIVE_PASSWORD:?Run init.sh}
+      TERO_NATS: nats://worker:${QUEUE_PASSWORD:?Run init.sh}@queue:4222
+    depends_on:
+      archive: {condition: service_healthy}
+      queue: {condition: service_started}
+  queue:
+    image: nats:2-alpine
+    command: ["-js","-sd","/store","--user","worker","--pass","${QUEUE_PASSWORD}"]
+    volumes: [messages:/store]
+    restart: unless-stopped
+  archive:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_USER: tero
+      CLICKHOUSE_PASSWORD: ${ARCHIVE_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL","wget --spider -q http://localhost:8123/ping"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+    volumes: [archive:/var/lib/clickhouse]
+    restart: unless-stopped
+volumes:
+  archive: {}
+  messages: {}

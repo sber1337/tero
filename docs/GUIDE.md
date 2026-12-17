@@ -2,6 +2,8 @@
 
 **English** · [Русский](GUIDE.ru.md)
 
+See the [platform guide](PLATFORM.md#english-guide) for sync, Vault administration, shared terminals, Tero AI, logs and recovery.
+
 ## First connection
 
 Run Tero from the Start menu or extract the entire portable ZIP. Keep `tero-mcp.exe` next to `Tero.exe`. To explore without changing your saved catalog, run `Tero.exe --demo --en`. Demo mode starts empty. It does not prevent connections to servers you add.
@@ -15,6 +17,8 @@ If a saved key changes, Tero stops the connection before sending the password. C
 Select a server once to inspect its cached overview. Use the pulse button to refresh it. Drag a server into a folder, or open a folder and choose **Select** to add existing servers. A server may belong to several folders. In the grouped view of all servers, Tero shows it once in its primary folder.
 
 ## Workspaces and files
+
+Enable **Windows keyboard** in settings to paste with Ctrl+V, select all with Ctrl+A and search with Ctrl+F. Ctrl+C copies a selection. With nothing selected it interrupts the running command. Turn on **Quick actions** to open a copy and paste menu when you select text or right-click.
 
 | Action | Shortcut |
 | --- | --- |

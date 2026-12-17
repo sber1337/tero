@@ -93,7 +93,19 @@ fn plan(c: &Catalog, health: &HashMap<String, Health>, r: &Request) -> Result<Pl
                 json!({"command":tero_deploy::recipe(arg("recipe")?)?}),
             ));
         }
-        _ if g.read_only => bail!("Read only"),
+        _ if tero_policy::decide(
+            if g.read_only {
+                tero_policy::Mode::ReadOnly
+            } else {
+                tero_policy::Mode::Ask
+            },
+            true,
+            true,
+            false,
+        ) == tero_policy::Decision::Deny =>
+        {
+            bail!("Read only")
+        }
         "ssh.execute" => arg("command")?.into(),
         "presets.run" => {
             let name = arg("name")?;

@@ -8,9 +8,9 @@
 
 <p align="center"><a href="#try-tero">Try Tero</a> · <a href="docs/GUIDE.md">User guide</a> · <a href="landing/public/screens">Full-size screenshots</a> · <a href="https://github.com/sber1337/tero/issues">Issues</a></p>
 
-## Tero SYNC preview
+## Tero SYNC
 
-This preview shows the upcoming update with sample data. Your SSH profiles stay on your PC. To use the same catalog on another computer or share a terminal with teammates, run Tero Server on your own infrastructure.
+Your SSH profiles stay on your PC. To use the same catalog on another computer or share a terminal with teammates, run [Tero Server](docs/PLATFORM.md#english-guide) on your own infrastructure. The demos below use sample data.
 
 ![Tero desktop tour through the server catalog, personal Vault, system logs and the AI chat beside an SSH terminal](docs/media/tero-en.gif)
 

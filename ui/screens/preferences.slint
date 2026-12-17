@@ -1,3 +1,4 @@
+import {Entry as VaultField,Caption} from "../components/platform.slint";
 import {Artwork} from "../components/motion.slint";
 import {Btn,Pic,Label,Bus,Theme,Field,Studio,StatusIcon} from "../foundations/base.slint";
 import {ScrollView} from "std-widgets.slint";
@@ -6,6 +7,8 @@ export global Draft {
     in-out property<int> language;
     in-out property<bool> mask;
     in-out property<bool> motion;
+    in-out property<bool> windows-keyboard;
+    in-out property<bool> quick-actions;
     in-out property<bool> dirty;
     in-out property<string> geo;
     in-out property<string> font;
@@ -19,6 +22,12 @@ export global Draft {
     in-out property<string> threshold;
     in-out property<string> webhook;
     in-out property<string> signing-key;
+    in-out property<string> owner-url;
+    in-out property<string> owner-code;
+    in-out property<string> owner-notice;
+    in-out property<bool> owner-ready;
+    in-out property<bool> owner-pending;
+    in-out property<bool> owner-busy;
 }
 
 component Group inherits Rectangle {
@@ -93,7 +102,7 @@ component Entry inherits Rectangle {
 component PrefLink inherits Btn {
     in property<string> page;
     in property<string> target;
-    left:self.width>=100px;title:self.left?self.tip:"";active:page==target;accent:target=="keys"?Theme.folder:target=="monitor"?Theme.green:Theme.hint;height:36px;size:17px;
+    left:self.width>=100px;title:self.left?self.tip:"";active:page==target;accent:(target=="keys"||target=="vault-setup")?Theme.folder:target=="monitor"?Theme.green:Theme.hint;height:36px;size:17px;
     clicked=>{Bus.act(root.target,"");}
 }
 component General inherits VerticalLayout{
@@ -120,6 +129,18 @@ component General inherits VerticalLayout{
         }
     }
 }
+component InputOption inherits Rectangle {
+    in property<string> title;
+    in property<string> detail;
+    in-out property<bool> checked;
+    height:38px + description.preferred-height;
+    Label{x:16px;y:7px;width:parent.width - 80px;height:20px;text:root.title;font-weight:500;}
+    description:=Label{
+        x:16px;y:28px;width:parent.width - 80px;height:self.preferred-height;
+        text:root.detail;wrap:word-wrap;overflow:clip;color:Theme.hint;font-size:12px;
+    }
+    Switch{x:parent.width - 56px;name:root.title;checked<=>root.checked;}
+}
 component Appearance inherits VerticalLayout{
     spacing:8px;
     preview:=Rectangle{
@@ -132,6 +153,19 @@ component Appearance inherits VerticalLayout{
             Label{font-family:Draft.font;font-size:preview.pt;color:preview.ink;text:"~ $ uptime";}
             Label{font-family:Draft.font;font-size:preview.pt;color:preview.ink;text:"09:14   up 18 days";}
             Label{font-family:Draft.font;font-size:preview.pt;color:preview.ink;text:"~ $ " + (Draft.cursor==0?"█":"_");}
+        }
+    }
+    Group{
+        InputOption{
+            title:Theme.t("Сочетания Windows","Windows keyboard");
+            detail:Theme.t("Ctrl+C копирует выделение или прерывает команду. Ctrl+V вставляет текст. Ctrl+A выделяет всё, Ctrl+F открывает поиск.","Ctrl+C copies the selection or interrupts a command. Ctrl+V pastes, Ctrl+A selects all and Ctrl+F opens search.");
+            checked<=>Draft.windows-keyboard;
+        }
+        Rectangle{height:1px;Rectangle{width:parent.width - 32px;background:Theme.edge;}}
+        InputOption{
+            title:Theme.t("Быстрые действия","Quick actions");
+            detail:Theme.t("Выделите текст или нажмите правую кнопку мыши, чтобы открыть меню копирования и вставки.","Select text or right-click to open the copy and paste menu.");
+            checked<=>Draft.quick-actions;
         }
     }
     Group{
@@ -163,6 +197,30 @@ component Monitor inherits VerticalLayout {
         Setting{title:Theme.t("Ключ подписи","Signing secret");Entry{name:parent.title;width:parent.width * 0.5;x:parent.width - self.width - 16px;secret:true;value<=>Draft.signing-key;}}
     }
 }
+component VaultSettings inherits VerticalLayout {
+    spacing:10px;alignment:start;vertical-stretch:0;
+    HorizontalLayout{height:27px;spacing:9px;
+        Pic{width:18px;height:18px;source:@image-url("../../assets/icons/vault.svg");tint:Theme.folder;}
+        Label{text:Draft.owner-ready?Theme.t("Вход в веб-панель","Web panel sign-in"):Theme.t("Настройка владельца","Owner setup");font-weight:600;}
+    }
+    Label{font-size:13px;color:Theme.hint;wrap:word-wrap;vertical-stretch:0;
+        text:Draft.owner-ready?Theme.t("Скопируйте ключ владельца и войдите в веб-панель. Сохраните копию ключа в надёжном месте.","Copy the owner key and sign in to the web panel. Keep a safe copy of the key."):
+        Theme.t("Введите адрес Tero Server и одноразовый ключ установки. Tero сохранит ключ владельца на этом компьютере.","Enter the Tero Server URL and one-time setup key. Tero will save the owner key on this computer.");}
+    Caption{text:Theme.t("Адрес сервера","Server URL");}
+    if !Draft.owner-busy:VaultField{icon:@image-url("../../assets/icons/globe.svg");hint:"https://vault.example.com";value<=>Draft.owner-url;edited=>{Bus.act("owner-changed","");}}
+    if Draft.owner-busy:Label{height:36px;text:Draft.owner-url;}
+    if !Draft.owner-ready&&!Draft.owner-busy:Caption{text:Theme.t("Ключ установки","Setup key");}
+    if !Draft.owner-ready&&!Draft.owner-busy:VaultField{icon:@image-url("../../assets/icons/key.svg");accent:Theme.folder;hint:Theme.t("Вставьте одноразовый ключ","Paste the one-time key");value<=>Draft.owner-code;password:true;accept=>{Bus.act("owner-create","");}}
+    if Draft.owner-notice!="":Label{text:Draft.owner-notice;wrap:word-wrap;color:Theme.amber;font-size:13px;vertical-stretch:0;}
+    if Draft.owner-busy:Label{height:36px;color:Theme.hint;text:Theme.t("Создаём владельца…","Creating owner…");}
+    if !Draft.owner-busy&&!Draft.owner-ready:HorizontalLayout{height:38px;alignment:end;
+        Btn{width:min(192px,root.width);height:36px;light:true;title:Theme.t("Создать владельца","Create owner");clicked=>{Bus.act("owner-create","");}}
+    }
+    if !Draft.owner-busy&&(Draft.owner-ready||Draft.owner-pending):VerticalLayout{spacing:8px;
+        Btn{height:36px;soft:true;title:Theme.t("Скопировать ключ владельца","Copy owner key");icon:@image-url("../../assets/icons/copy.svg");size:16px;clicked=>{Bus.act("owner-copy","");}}
+        Btn{height:36px;light:Draft.owner-ready;title:Theme.t("Открыть веб-панель","Open web panel");icon:@image-url("../../assets/icons/arrow.svg");size:16px;clicked=>{Bus.act("owner-open","");}}
+    }
+}
 export component Preferences inherits Rectangle{
     background:Theme.canvas;
     in property<string> page;
@@ -178,6 +236,7 @@ export component Preferences inherits Rectangle{
             VerticalLayout{width:parent.width;spacing:3px;
                 PrefLink{page:root.page;target:"settings";tip:Theme.t("Основные","General");icon:@image-url("../../assets/icons/settings.svg");}
                 PrefLink{page:root.page;target:"appearance";tip:Theme.t("Терминал","Terminal");icon:@image-url("../../assets/icons/terminal.svg");}
+                PrefLink{page:root.page;target:"vault-setup";tip:"Vault";icon:@image-url("../../assets/icons/vault.svg");}
                 PrefLink{page:root.page;target:"monitor";tip:Theme.t("Мониторинг","Monitoring");icon:@image-url("../../assets/icons/pulse.svg");}
                 Rectangle{height:21px;Rectangle{height:1px;width:parent.width - 22px;background:#232323;}}
                 PrefLink{page:root.page;target:"keys";tip:Theme.t("Ключи и прокси","Keys & proxies");icon:@image-url("../../assets/icons/key.svg");}
@@ -188,9 +247,9 @@ export component Preferences inherits Rectangle{
         }
     }
     Rectangle{x:root.nav-width;width:parent.width - root.nav-width - root.reserved;clip:true;
-        private property<length> body:min(720px, self.width - (root.width < 660px ? 28px : 48px));
+        private property<length> body:min(root.page=="vault-setup"?480px:720px, self.width - (root.width < 660px ? 28px : 48px));
         Label{x:(parent.width - parent.body)/2;y:14px;width:parent.body - (root.page=="appearance"?155px:0px);height:39px;font-size:24px;font-weight:610;
-            text:root.page=="settings"?Theme.t("Основные","General"):root.page=="appearance"?Theme.t("Терминал","Terminal"):root.page=="monitor"?Theme.t("Мониторинг","Monitoring"):root.page=="keys"?Theme.t("Ключи и прокси","Keys & proxies"):root.page=="commands"?Theme.t("Команды","Commands"):root.page=="events"?Theme.t("События","Events"):Theme.t("Данные","Data");}
+            text:root.page=="vault-setup"?"Vault":root.page=="settings"?Theme.t("Основные","General"):root.page=="appearance"?Theme.t("Терминал","Terminal"):root.page=="monitor"?Theme.t("Мониторинг","Monitoring"):root.page=="keys"?Theme.t("Ключи и прокси","Keys & proxies"):root.page=="commands"?Theme.t("Команды","Commands"):root.page=="events"?Theme.t("События","Events"):Theme.t("Данные","Data");}
         if root.page=="appearance":Btn{x:(parent.width + parent.body)/2 - self.width;accent:Theme.lua;y:17px;width:145px;height:34px;soft:true;
             icon:@image-url("../../assets/icons/lua.svg");size:16px;title:Theme.t("Профили Lua","Lua profiles");clicked=>{Bus.act("lua","");}}
         area:=ScrollView{x:(parent.width - parent.body)/2;y:62px;width:parent.body + 8px;height:parent.height - self.y - (Draft.dirty?70px:12px);content-width:self.visible-width;
@@ -198,6 +257,7 @@ export component Preferences inherits Rectangle{
                 if root.page=="settings":General{}
                 if root.page=="appearance":Appearance{}
                 if root.page=="monitor":Monitor{}
+                if root.page=="vault-setup":VaultSettings{}
                 if root.page=="events"&&root.tasks.length==0:Label{height:80px;text:Theme.t("Пока нет событий","No events yet");color:Theme.hint;}
                 for task in root.tasks:Rectangle{
                     height:46px;background:row.has-hover&&root.page!="events"?#171717:Theme.panel;border-radius:11px;

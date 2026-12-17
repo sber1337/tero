@@ -195,11 +195,15 @@ async fn first(h: &Host) -> Result<TcpStream> {
     );
     Ok(s)
 }
-async fn auth(link: &mut Link, h: &Host) -> Result<()> {
+async fn auth(link: &mut Link, h: &Host, inline: &str) -> Result<()> {
     let u = h.user.as_str();
-    if !h.key.is_empty() {
-        let key =
-            keys::load_secret_key(&h.key, (!h.secret.is_empty()).then_some(h.secret.as_str()))?;
+    if !h.key.is_empty() || !inline.is_empty() {
+        let password = (!h.secret.is_empty()).then_some(h.secret.as_str());
+        let key = if inline.is_empty() {
+            keys::load_secret_key(&h.key, password)?
+        } else {
+            keys::decode_secret_key(inline, password)?
+        };
         let hash = link.best_supported_rsa_hash().await?.flatten();
         ensure!(
             link.authenticate_publickey(u, keys::PrivateKeyWithHashAlg::new(Arc::new(key), hash))
@@ -275,6 +279,22 @@ impl Session {
         pins: &mut BTreeMap<String, String>,
         interactive: bool,
         notify: Option<&(dyn Fn(Progress) + Sync)>,
+    ) -> Result<Self> {
+        Self::open_inner(route, pins, interactive, notify, "").await
+    }
+    pub async fn gateway(h: Host, pins: &BTreeMap<String, String>, key: &str) -> Result<Self> {
+        ensure!(
+            pins.contains_key(&h.endpoint()) && (!key.is_empty() || !h.secret.is_empty()),
+            "Missing credentials or trust"
+        );
+        Self::open_inner(&[h], &mut pins.clone(), false, None, key).await
+    }
+    async fn open_inner(
+        route: &[Host],
+        pins: &mut BTreeMap<String, String>,
+        interactive: bool,
+        notify: Option<&(dyn Fn(Progress) + Sync)>,
+        inline: &str,
     ) -> Result<Self> {
         ensure!(!route.is_empty(), "No route");
         let mut links: Vec<Arc<Link>> = vec![];
@@ -387,7 +407,7 @@ impl Session {
             if let Some(report) = notify {
                 report(Progress::Authenticating);
             }
-            timeout(Duration::from_secs(30), auth(&mut link, h))
+            timeout(Duration::from_secs(30), auth(&mut link, h, inline))
                 .await
                 .context("Authentication timed out")??;
             links.push(Arc::new(link))
@@ -494,6 +514,12 @@ impl Session {
         Ok(self.exec_timed(cmd, seconds).await?.0)
     }
     pub async fn exec_timed(&self, cmd: &str, seconds: u64) -> Result<(String, u64)> {
+        let (code, text, channel_ms) = self.exec_status(cmd, seconds).await?;
+        ensure!(code == 0, "Exit Some({code}): {text}");
+        Ok((text, channel_ms))
+    }
+    /// Return a confirmed exit code separately from transport and timeout errors.
+    pub async fn exec_status(&self, cmd: &str, seconds: u64) -> Result<(u32, String, u64)> {
         timeout(Duration::from_secs(seconds), async {
             let start = std::time::Instant::now();
             let mut ch = self.link().channel_open_session().await?;
@@ -517,8 +543,7 @@ impl Session {
                 }
             }
             let text = String::from_utf8_lossy(&bytes).into_owned();
-            ensure!(code == Some(0), "Exit {code:?}: {text}");
-            Ok((text, channel_ms))
+            Ok((code.context("Missing SSH exit status")?, text, channel_ms))
         })
         .await?
     }

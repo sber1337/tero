@@ -35,6 +35,9 @@ export global Theme {
  out property<color> amber:#efbd69;
  in-out property<color> lua:#a8b7f9;
  in-out property<color> folder:#e5c080;
+ out property<color> ai:#b8a2f6;
+ out property<color> logs:#80bcdf;
+ out property<color> team:#76c9be;
  out property<color> red:#ff737c;
  pure public function t(a:string,b:string)->string {return ru ? a : b;}
 }
@@ -147,6 +150,9 @@ export global Studio {
  in-out property<length> anchor-y;
 }
 export global Bus{
+ in-out property<string> quick-pane;
+ in-out property<bool> quick-copy;
+ callback frost(length,length,length,length)->image;
  pure callback folder-row([Folder],int,int,int,int)->int;
  callback act(string,string);
  callback swap-panes(string,int,int);
